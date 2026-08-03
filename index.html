@@ -381,6 +381,27 @@
                 </div>
             </div>
 
+            <div class="card" id="dashboard-resumen-fa-card" style="display:none;">
+                <h2 style="margin:0 0 5px 0;">🏢 Resumen por FA (todas las sucursales)</h2>
+                <p style="color:#666; font-size:0.85em; margin: 0 0 15px 0;">
+                    Desglose de productos en riesgo con venta en otras FA, por sucursal de origen. Respeta los filtros de Mes Venc., Mes Reg., Política y Estado Gestión (no el de Sucursal, para poder comparar todas). Clic en una fila para filtrar esa FA en el reporte.
+                </p>
+                <div style="overflow-x:auto;">
+                    <table id="tabla-resumen-fa" style="width:100%; border-collapse: collapse;">
+                        <thead>
+                            <tr style="border-bottom: 2px solid var(--border-color); text-align:left;">
+                                <th style="padding:8px;">FA</th>
+                                <th style="padding:8px; text-align:right;">Total en Riesgo</th>
+                                <th style="padding:8px; text-align:right;">⏳ Pendientes</th>
+                                <th style="padding:8px; text-align:right;">✅ Trabajados</th>
+                                <th style="padding:8px;">Avance</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-resumen-fa-body"></tbody>
+                    </table>
+                </div>
+            </div>
+
             <div class="grid">
                 
                 <div>
@@ -445,11 +466,16 @@
                             <small id="politicas-status-msg" style="color: #e65100; font-weight: bold; display:block; margin-top: 5px;"></small>
                         </div>
 
-                        <h2>Carga Masiva Proximos a V (.xlsx)</h2>
-                        <div style="background-color: #f0f9eb; padding: 12px; border-radius: 6px; margin-bottom: 20px; border: 1px dashed #67c23a;">
-                            <button type="button" class="btn-download-masivo" onclick="exportarFormatoCargaMasiva()">📥 Descargar Plantilla / Datos (.xlsx)</button>
-                            <input type="file" id="productos-masivo-file-input" accept=".xlsx, .xls" style="padding:5px; font-size:0.9em; background: white; border: 1px solid #bdc3c7; width:100%; border-radius:4px; margin-top:5px;">
-                            <small id="productos-masivo-status" style="color: #67c23a; font-weight: bold; display:block; margin-top: 5px;"></small>
+                        <div id="carga-masiva-productos-container">
+                            <h2>Carga Masiva Proximos a V (.xlsx)</h2>
+                            <div style="background-color: #f0f9eb; padding: 12px; border-radius: 6px; margin-bottom: 20px; border: 1px dashed #67c23a;">
+                                <button type="button" class="btn-download-masivo" onclick="exportarFormatoCargaMasiva()">📥 Descargar Plantilla / Datos (.xlsx)</button>
+                                <input type="file" id="productos-masivo-file-input" accept=".xlsx, .xls" style="padding:5px; font-size:0.9em; background: white; border: 1px solid #bdc3c7; width:100%; border-radius:4px; margin-top:5px;">
+                                <small id="productos-masivo-status" style="color: #67c23a; font-weight: bold; display:block; margin-top: 5px;"></small>
+                                <small id="carga-masiva-aviso-admin" style="display:none; color:#b78103; font-weight:bold; margin-top:5px;">
+                                    ⚠️ Como Admin, solo puede cargar registros del mes actual. Los registros de meses anteriores requieren permiso de Super Usuario.
+                                </small>
+                            </div>
                         </div>
 
                         <h2>Carga Masiva de Reporte Ventas (.xlsx)</h2>
@@ -487,7 +513,7 @@
                                 <select id="new-role" required onchange="actualizarVisibilidadFANuevoUsuario()">
                                     <option value="User">Usuario Normal</option>
                                     <option value="Admin">Administrador</option>
-                                    <option value="SuperAdmin">Super Usuario</option>
+                                    <option value="SuperAdmin" id="opt-superadmin">Super Usuario</option>
                                 </select>
                             </div>
                             <div class="form-group" id="new-fa-group">
@@ -1107,6 +1133,88 @@
                     badgeFA.style.display = 'none';
                 }
             }
+
+            actualizarResumenPorFA();
+        }
+
+        // Tabla adicional exclusiva del SuperAdmin: desglose FA por FA de lo
+        // mismo que muestra el dashboard de riesgo, para poder comparar
+        // sucursales entre sí. Respeta los filtros de Mes Venc./Mes Reg./
+        // Política/Estado Gestión, pero ignora el de Sucursal (si no, no
+        // tendría sentido ver "todas las FA" a la vez).
+        function calcularResumenPorFA() {
+            let base = obtenerVencidosVisibles();
+
+            const selectMesVenc = document.getElementById('filter-mes-venc');
+            const selectMesReg = document.getElementById('filter-mes-registro');
+            const selectRecuperacion = document.getElementById('filter-recuperacion');
+            const selectGestion = document.getElementById('filter-estado-gestion');
+
+            if (selectMesVenc && selectMesVenc.value !== '') base = base.filter(item => item.mes === selectMesVenc.value);
+            if (selectMesReg && selectMesReg.value !== '') base = base.filter(item => item.mesRegistro === selectMesReg.value);
+            if (selectRecuperacion && selectRecuperacion.value !== '') base = base.filter(item => item.estadoRecuperacion === selectRecuperacion.value);
+            if (selectGestion && selectGestion.value !== '') base = base.filter(item => (item.estadoGestion || 'Pendiente') === selectGestion.value);
+
+            base = base.filter(tieneVentaEnOtraFA);
+
+            const porFA = {};
+            base.forEach(item => {
+                const fa = String(item.sucursal || 'Sin FA').toUpperCase();
+                if (!porFA[fa]) porFA[fa] = { fa, total: 0, pendientes: 0, trabajado: 0, enviado: 0, impulsado: 0 };
+                porFA[fa].total++;
+                const g = item.estadoGestion || 'Pendiente';
+                if (g === 'Trabajado') porFA[fa].trabajado++;
+                else if (g === 'Enviado') porFA[fa].enviado++;
+                else if (g === 'Impulsado') porFA[fa].impulsado++;
+                else porFA[fa].pendientes++;
+            });
+
+            return Object.values(porFA).sort((a, b) => a.fa.localeCompare(b.fa));
+        }
+
+        function actualizarResumenPorFA() {
+            const card = document.getElementById('dashboard-resumen-fa-card');
+            if (!card) return;
+
+            if (!usuarioActual || !esSuperUsuario(usuarioActual)) {
+                card.style.display = 'none';
+                return;
+            }
+            card.style.display = 'block';
+
+            const filas = calcularResumenPorFA();
+            const tbody = document.getElementById('tabla-resumen-fa-body');
+            if (!tbody) return;
+
+            if (filas.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="padding:12px; text-align:center; color:#888;">Sin registros en riesgo con venta en otras FA para los filtros actuales.</td></tr>';
+                return;
+            }
+
+            const selectSucursal = document.getElementById('filter-sucursal');
+            tbody.innerHTML = filas.map(f => {
+                const trabajados = f.trabajado + f.enviado + f.impulsado;
+                const pct = f.total > 0 ? Math.round((trabajados / f.total) * 100) : 0;
+                return `
+                    <tr style="border-bottom:1px solid var(--border-color); cursor:pointer;" onclick="filtrarResumenPorFA('${f.fa}')" title="Ver ${f.fa} en el reporte">
+                        <td style="padding:8px; font-weight:bold;">${f.fa}</td>
+                        <td style="padding:8px; text-align:right;">${f.total.toLocaleString('es-HN')}</td>
+                        <td style="padding:8px; text-align:right; color:#e65100;">${f.pendientes.toLocaleString('es-HN')}</td>
+                        <td style="padding:8px; text-align:right; color: var(--secondary-color);">${trabajados.toLocaleString('es-HN')}</td>
+                        <td style="padding:8px;">
+                            <div class="dash-progreso-track" style="width:100px; display:inline-block; vertical-align:middle;">
+                                <div class="dash-progreso-fill" style="width:${pct}%;"></div>
+                            </div>
+                            <span style="font-size:0.85em; color:#666; margin-left:6px;">${pct}%</span>
+                        </td>
+                    </tr>`;
+            }).join('');
+        }
+
+        function filtrarResumenPorFA(fa) {
+            const selectSucursal = document.getElementById('filter-sucursal');
+            if (selectSucursal) selectSucursal.value = fa;
+            actualizarTablaReporte();
         }
 
         function toggleFiltroRiesgoOtraFA() {
@@ -1185,6 +1293,17 @@
             const file = e.target.files[0];
             if (!file) return;
 
+            if (!usuarioActual || !esAdminOSuperior(usuarioActual)) {
+                alert('No tiene permiso para usar la Carga Masiva de Próximos a Vencer.');
+                e.target.value = '';
+                return;
+            }
+
+            const puedeCargarMesesAnteriores = esSuperUsuario(usuarioActual);
+            const hoy = new Date();
+            const anioActual = hoy.getFullYear();
+            const mesActual = hoy.getMonth(); // 0-indexado
+
             const reader = new FileReader();
             reader.onload = function(evt) {
                 try {
@@ -1196,6 +1315,7 @@
 
                     let nuevosRegistrosCargados = 0;
                     let nuevosRegistrosArray = [];
+                    let registrosRechazadosPorMes = 0;
 
                     registros.forEach((reg, index) => {
                         let sucursal = reg['Sucursal'] ? reg['Sucursal'].toString().trim().toUpperCase() : "";
@@ -1267,6 +1387,18 @@
                                 mesRegistroTexto = nMesReg.charAt(0).toUpperCase() + nMesReg.slice(1);
                             }
 
+                            // Un Admin normal solo puede cargar registros del mes en curso.
+                            // Si la fecha de registro cae en un mes anterior, se rechaza esa
+                            // fila salvo que quien esté subiendo el archivo sea Super Usuario.
+                            if (!puedeCargarMesesAnteriores && parsedRegDate && !isNaN(parsedRegDate)) {
+                                const esMesAnterior = (parsedRegDate.getFullYear() < anioActual) ||
+                                    (parsedRegDate.getFullYear() === anioActual && parsedRegDate.getMonth() < mesActual);
+                                if (esMesAnterior) {
+                                    registrosRechazadosPorMes++;
+                                    return;
+                                }
+                            }
+
                             let estadoRecuperacion = evaluarEstadoRecuperacion(proveedor, laboratorio);
 
                             let itemNuevo = {
@@ -1284,8 +1416,15 @@
                     localStorage.setItem('vencidos', JSON.stringify(globalVencidos));
                     actualizarSelectProveedores(document.getElementById('prod-prov').value);
                     actualizarTablaReporte();
-                    document.getElementById('productos-masivo-status').innerText = `✓ ¡Éxito! Se inyectaron al reporte ${nuevosRegistrosCargados} filas trabajadas desde el Excel.`;
-                    alert(`¡Carga masiva finalizada con éxito!\nSe añadieron ${nuevosRegistrosCargados} registros analizados según su proveedor/viñeta.`);
+
+                    let mensajeStatus = `✓ ¡Éxito! Se inyectaron al reporte ${nuevosRegistrosCargados} filas trabajadas desde el Excel.`;
+                    let mensajeAlerta = `¡Carga masiva finalizada con éxito!\nSe añadieron ${nuevosRegistrosCargados} registros analizados según su proveedor/viñeta.`;
+                    if (registrosRechazadosPorMes > 0) {
+                        mensajeStatus += ` (${registrosRechazadosPorMes} de mes(es) anterior(es) omitidos, requieren Super Usuario)`;
+                        mensajeAlerta += `\n\n⚠️ ${registrosRechazadosPorMes} registro(s) de meses anteriores fueron omitidos: solo el Super Usuario puede cargarlos.`;
+                    }
+                    document.getElementById('productos-masivo-status').innerText = mensajeStatus;
+                    alert(mensajeAlerta);
                     document.getElementById('productos-masivo-file-input').value = "";
 
                     if (nuevosRegistrosArray.length > 0) {
@@ -1547,6 +1686,16 @@
                     document.getElementById('admin-filters-container').style.display = 'none';
                     document.getElementById('tip-modal-msg').style.display = 'none';
                 }
+
+                // La Carga Masiva de Próximos a Vencer la puede usar cualquier Admin+,
+                // pero solo el Super Usuario puede incluir registros de meses anteriores
+                // (el aviso se muestra a Admin normal para que sepa la limitación).
+                document.getElementById('carga-masiva-productos-container').style.display = esAdminOSuperior(cuenta) ? 'block' : 'none';
+                document.getElementById('carga-masiva-aviso-admin').style.display = (esAdminOSuperior(cuenta) && !esSuperUsuario(cuenta)) ? 'block' : 'none';
+
+                // Solo un Super Usuario puede crear nuevas cuentas de Super Usuario.
+                const optSuperAdmin = document.getElementById('opt-superadmin');
+                if (optSuperAdmin) optSuperAdmin.disabled = !esSuperUsuario(cuenta);
                 document.getElementById('th-acciones-reporte').style.display = esSuperUsuario(cuenta) ? 'table-cell' : 'none';
 
                 // Admin y User quedan atados a su FA asignada: el campo se
@@ -1888,10 +2037,11 @@
             if (!nuevoUser || !nuevaPass) return alert('Usuario y contraseña son obligatorios.');
             if (usuariosCache.some(u => u.usuario.toLowerCase() === nuevoUser.toLowerCase())) { return alert('El nombre de usuario ya existe.'); }
             if (nuevoRol !== 'SuperAdmin' && !nuevaFA) { return alert('Debe asignar una FA al usuario (obligatoria para Admin y Usuario Normal).'); }
+            if (nuevoRol === 'SuperAdmin' && !esSuperUsuario(usuarioActual)) { return alert('Solo un Super Usuario puede crear cuentas de Super Usuario.'); }
 
             document.getElementById('user-form').reset();
             actualizarVisibilidadFANuevoUsuario();
-            await enviarAccionUsuarioASheets({ action: "crearUsuario", usuario: nuevoUser, contrasena: nuevaPass, rol: nuevoRol, sucursal: nuevaFA });
+            await enviarAccionUsuarioASheets({ action: "crearUsuario", usuario: nuevoUser, contrasena: nuevaPass, rol: nuevoRol, sucursal: nuevaFA, solicitante: usuarioActual ? usuarioActual.usuario : "" });
         }
 
         function actualizarTablaUsuarios() {
@@ -1918,7 +2068,12 @@
             else if (usuario.rol === 'Admin') nuevoRol = 'SuperAdmin';
             else nuevoRol = 'User';
 
-            await enviarAccionUsuarioASheets({ action: "actualizarRolUsuario", usuario: usuario.usuario, rol: nuevoRol });
+            if (nuevoRol === 'SuperAdmin' && !esSuperUsuario(usuarioActual)) {
+                alert('Solo un Super Usuario puede ascender a otro usuario a Super Usuario.');
+                return;
+            }
+
+            await enviarAccionUsuarioASheets({ action: "actualizarRolUsuario", usuario: usuario.usuario, rol: nuevoRol, solicitante: usuarioActual ? usuarioActual.usuario : "" });
             actualizarTablaReporte();
         }
 
