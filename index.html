@@ -585,6 +585,12 @@
                                     </select>
                                 </div>
                                 <div class="form-group" style="margin-bottom: 0;">
+                                    <label for="filter-mes-envio" style="font-size: 0.9em;">Mes Envío:</label>
+                                    <select id="filter-mes-envio" onchange="actualizarTablaReporte()">
+                                        <option value="">-- Todos --</option>
+                                    </select>
+                                </div>
+                                <div class="form-group" style="margin-bottom: 0;">
                                     <label for="filter-recuperacion" style="font-size: 0.9em;">Política:</label>
                                     <select id="filter-recuperacion" onchange="actualizarTablaReporte()">
                                         <option value="">-- Todos --</option>
@@ -622,6 +628,7 @@
                                         <th>Mes Venc.</th>
                                         <th>Año Venc.</th>
                                         <th>Fecha Venc.</th>
+                                        <th>📤 Mes Envío</th>
                                         <th>Registrado Por</th>
                                         <th>Registrado El</th>
                                         <th id="th-acciones-reporte" style="display: none;">Acciones</th>
@@ -913,6 +920,7 @@
 
                     globalVencidos.forEach(item => {
                         item.estadoRecuperacion = evaluarEstadoRecuperacion(item.proveedor, item.laboratorio);
+                        item.mesEnvio = obtenerEtiquetaMesEnvio(item.fecha, item.proveedor, item.laboratorio);
                     });
                     localStorage.setItem('vencidos', JSON.stringify(globalVencidos));
 
@@ -958,6 +966,33 @@
             if (!proveedor || !laboratorio || Object.keys(maestroPoliticas).length === 0) return null;
             let clave = proveedor.toLowerCase() + "||" + laboratorio.toLowerCase();
             return maestroPoliticas[clave] || null;
+        }
+
+        // ── Mes de Envío ────────────────────────────────────────────
+        // A partir de la fecha de vencimiento y los "meses de anticipación"
+        // definidos en la política (ej. "2 meses antes"), calcula en qué
+        // mes/año debería enviarse el producto para gestionarlo a tiempo.
+        const NOMBRES_MESES_ENVIO = ["Enero","Febrero","Marzo","Abril","Mayo","Junio",
+                                      "Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+
+        function calcularMesEnvio(fechaVencimientoStr, mesesAnticipacion) {
+            if (!fechaVencimientoStr || !mesesAnticipacion) return null;
+            const fechaVenc = new Date(fechaVencimientoStr + "T00:00:00");
+            if (isNaN(fechaVenc)) return null;
+
+            const fechaEnvio = new Date(fechaVenc.getFullYear(), fechaVenc.getMonth() - mesesAnticipacion, 1);
+            const mes = NOMBRES_MESES_ENVIO[fechaEnvio.getMonth()];
+            const anio = fechaEnvio.getFullYear();
+            return { mes, anio, etiqueta: `${mes} ${anio}` };
+        }
+
+        // Devuelve la etiqueta de texto ("Agosto 2026") o null si el producto
+        // no tiene política cargada (no se puede calcular sin los meses de anticipación).
+        function obtenerEtiquetaMesEnvio(fecha, proveedor, laboratorio) {
+            const politicaInfo = obtenerPolitica(proveedor, laboratorio);
+            if (!politicaInfo) return null;
+            const mesEnvioInfo = calcularMesEnvio(fecha, politicaInfo.meses);
+            return mesEnvioInfo ? mesEnvioInfo.etiqueta : null;
         }
 
         function calcularDiagnosticoEnFormulario() {
@@ -1042,12 +1077,14 @@
             const selectSucursal = document.getElementById('filter-sucursal');
             const selectMesVenc = document.getElementById('filter-mes-venc');
             const selectMesReg = document.getElementById('filter-mes-registro');
+            const selectMesEnvio = document.getElementById('filter-mes-envio');
             const selectRecuperacion = document.getElementById('filter-recuperacion');
             const selectGestion = document.getElementById('filter-estado-gestion');
 
             const filtroSucursalActivo = selectSucursal ? selectSucursal.value : '';
             const filtroMesVencActivo = selectMesVenc ? selectMesVenc.value : '';
             const filtroMesRegActivo = selectMesReg ? selectMesReg.value : '';
+            const filtroMesEnvioActivo = selectMesEnvio ? selectMesEnvio.value : '';
             const filtroRecuperacionActivo = selectRecuperacion ? selectRecuperacion.value : '';
             const filtroGestionActivo = selectGestion ? selectGestion.value : '';
 
@@ -1059,6 +1096,9 @@
             }
             if (filtroMesRegActivo !== '') {
                 base = base.filter(item => item.mesRegistro === filtroMesRegActivo);
+            }
+            if (filtroMesEnvioActivo !== '') {
+                base = base.filter(item => item.mesEnvio === filtroMesEnvioActivo);
             }
             if (filtroRecuperacionActivo !== '') {
                 base = base.filter(item => item.estadoRecuperacion === filtroRecuperacionActivo);
@@ -1117,12 +1157,14 @@
                 const selectSucursal = document.getElementById('filter-sucursal');
                 const selectMesVenc = document.getElementById('filter-mes-venc');
                 const selectMesReg = document.getElementById('filter-mes-registro');
+                const selectMesEnvio = document.getElementById('filter-mes-envio');
                 const selectRecuperacion = document.getElementById('filter-recuperacion');
                 const selectGestion = document.getElementById('filter-estado-gestion');
 
                 if (selectSucursal && selectSucursal.value !== '') partes.push('📍 ' + selectSucursal.value);
                 if (selectMesVenc && selectMesVenc.value !== '') partes.push('Venc: ' + selectMesVenc.value);
                 if (selectMesReg && selectMesReg.value !== '') partes.push('Reg: ' + selectMesReg.value);
+                if (selectMesEnvio && selectMesEnvio.value !== '') partes.push('Envío: ' + selectMesEnvio.value);
                 if (selectRecuperacion && selectRecuperacion.value !== '') partes.push(selectRecuperacion.value);
                 if (selectGestion && selectGestion.value !== '') partes.push(selectGestion.value);
 
@@ -1147,11 +1189,13 @@
 
             const selectMesVenc = document.getElementById('filter-mes-venc');
             const selectMesReg = document.getElementById('filter-mes-registro');
+            const selectMesEnvio = document.getElementById('filter-mes-envio');
             const selectRecuperacion = document.getElementById('filter-recuperacion');
             const selectGestion = document.getElementById('filter-estado-gestion');
 
             if (selectMesVenc && selectMesVenc.value !== '') base = base.filter(item => item.mes === selectMesVenc.value);
             if (selectMesReg && selectMesReg.value !== '') base = base.filter(item => item.mesRegistro === selectMesReg.value);
+            if (selectMesEnvio && selectMesEnvio.value !== '') base = base.filter(item => item.mesEnvio === selectMesEnvio.value);
             if (selectRecuperacion && selectRecuperacion.value !== '') base = base.filter(item => item.estadoRecuperacion === selectRecuperacion.value);
             if (selectGestion && selectGestion.value !== '') base = base.filter(item => (item.estadoGestion || 'Pendiente') === selectGestion.value);
 
@@ -1241,12 +1285,15 @@
             const filtroSucursal = document.getElementById('filter-sucursal').value;
             const filtroMesVenc = document.getElementById('filter-mes-venc').value;
             const filtroMesRegistro = document.getElementById('filter-mes-registro').value;
+            const selectMesEnvio = document.getElementById('filter-mes-envio');
+            const filtroMesEnvio = selectMesEnvio ? selectMesEnvio.value : '';
             const filtroRec = document.getElementById('filter-recuperacion').value;
             const filtroGestion = document.getElementById('filter-estado-gestion').value;
 
             if (filtroSucursal !== "") lista = lista.filter(item => item.sucursal && String(item.sucursal).toUpperCase() === filtroSucursal.toUpperCase());
             if (filtroMesVenc !== "") lista = lista.filter(item => item.mes && item.mes === filtroMesVenc);
             if (filtroMesRegistro !== "") lista = lista.filter(item => item.mesRegistro && item.mesRegistro === filtroMesRegistro);
+            if (filtroMesEnvio !== "") lista = lista.filter(item => item.mesEnvio && item.mesEnvio === filtroMesEnvio);
             if (filtroRec !== "") lista = lista.filter(item => item.estadoRecuperacion === filtroRec);
             if (filtroGestion !== "") lista = lista.filter(item => (item.estadoGestion || "Pendiente") === filtroGestion);
             
@@ -1616,6 +1663,7 @@
                             
                             globalVencidos.forEach(item => {
                                 item.estadoRecuperacion = evaluarEstadoRecuperacion(item.proveedor, item.laboratorio);
+                                item.mesEnvio = obtenerEtiquetaMesEnvio(item.fecha, item.proveedor, item.laboratorio);
                             });
 
                             actualizarTablaReporte();
@@ -1647,6 +1695,7 @@
         globalVencidos = JSON.parse(localStorage.getItem('vencidos')) || [];
         globalVencidos.forEach(item => {
             item.estadoRecuperacion = evaluarEstadoRecuperacion(item.proveedor, item.laboratorio);
+            item.mesEnvio = obtenerEtiquetaMesEnvio(item.fecha, item.proveedor, item.laboratorio);
         });
 
         async function login() {
@@ -1776,12 +1825,13 @@
                 const nMesReg = hoy.toLocaleString('es-HN', { month: 'long' });
 
                 let estadoRecuperacion = evaluarEstadoRecuperacion(proveedor, laboratorio);
+                let mesEnvio = obtenerEtiquetaMesEnvio(fecha, proveedor, laboratorio);
 
                 let nuevoRegistro = {
                     id: Date.now(), sucursal, producto, laboratorio, proveedor, vineta: proveedor, cantidad, fecha,
                     mes: mesFormateado, anio: fechaObj.getFullYear(), fechaRegistro: fechaRegistroTexto, 
                     mesRegistro: nMesReg.charAt(0).toUpperCase() + nMesReg.slice(1), usuario: usuarioActual.usuario,
-                    estadoRecuperacion: estadoRecuperacion, estadoGestion: 'Pendiente'
+                    estadoRecuperacion: estadoRecuperacion, mesEnvio: mesEnvio, estadoGestion: 'Pendiente'
                 };
 
                 globalVencidos.push(nuevoRegistro);
@@ -1803,23 +1853,27 @@
             const selectSucursal = document.getElementById('filter-sucursal');
             const selectMesVenc = document.getElementById('filter-mes-venc');
             const selectMesReg = document.getElementById('filter-mes-registro');
+            const selectMesEnvio = document.getElementById('filter-mes-envio');
             
             if (!selectSucursal || !selectMesVenc || !selectMesReg) return;
             
             const valorSucPrevio = selectSucursal.value;
             const valorMesVencPrevio = selectMesVenc.value;
             const valorMesRegPrevio = selectMesReg.value;
+            const valorMesEnvioPrevio = selectMesEnvio ? selectMesEnvio.value : '';
             
             selectSucursal.innerHTML = '<option value="">-- Todas --</option>';
             selectMesVenc.innerHTML = '<option value="">-- Todos --</option>';
             selectMesReg.innerHTML = '<option value="">-- Todos --</option>';
+            if (selectMesEnvio) selectMesEnvio.innerHTML = '<option value="">-- Todos --</option>';
             
-            let sucursalesUnicas = new Set(), mesesVencUnicos = new Set(), mesesRegUnicos = new Set();
+            let sucursalesUnicas = new Set(), mesesVencUnicos = new Set(), mesesRegUnicos = new Set(), mesesEnvioUnicos = new Set();
             
             obtenerVencidosVisibles().forEach(item => {
                 if (item.sucursal) sucursalesUnicas.add(String(item.sucursal).toUpperCase());
                 if (item.mes) mesesVencUnicos.add(item.mes);
                 if (item.mesRegistro) mesesRegUnicos.add(item.mesRegistro);
+                if (item.mesEnvio) mesesEnvioUnicos.add(item.mesEnvio);
             });
             
             Array.from(sucursalesUnicas).sort().forEach(suc => {
@@ -1831,10 +1885,21 @@
             Array.from(mesesRegUnicos).sort().forEach(mes => {
                 const opt = document.createElement('option'); opt.value = mes; opt.innerText = mes; selectMesReg.appendChild(opt);
             });
+            if (selectMesEnvio) {
+                Array.from(mesesEnvioUnicos).sort((a, b) => {
+                    // Ordena cronológicamente ("Agosto 2026" antes que "Octubre 2026")
+                    const fA = new Date(a.replace(/^(\S+)\s(\d+)$/, (_, m, y) => `${NOMBRES_MESES_ENVIO.indexOf(m)+1}/1/${y}`));
+                    const fB = new Date(b.replace(/^(\S+)\s(\d+)$/, (_, m, y) => `${NOMBRES_MESES_ENVIO.indexOf(m)+1}/1/${y}`));
+                    return fA - fB;
+                }).forEach(mes => {
+                    const opt = document.createElement('option'); opt.value = mes; opt.innerText = mes; selectMesEnvio.appendChild(opt);
+                });
+            }
             
             selectSucursal.value = valorSucPrevio;
             selectMesVenc.value = valorMesVencPrevio;
             selectMesReg.value = valorMesRegPrevio;
+            if (selectMesEnvio) selectMesEnvio.value = valorMesEnvioPrevio;
         }
 
         function actualizarTablaReporte() {
@@ -1889,6 +1954,11 @@
                 let tooltipPolitica = politicaInfo ? ' title="' + politicaInfo.observaciones.replace(/"/g,'&quot;') + '"' : '';
                 let badgeEstadoClase = estRec === "Recuperable" ? "badge-recuperable" : "badge-irrecuperable";
 
+                let mesEnvioEtiqueta = politicaInfo ? calcularMesEnvio(item.fecha, politicaInfo.meses) : null;
+                let mesEnvioHTML = mesEnvioEtiqueta
+                    ? `<span class="badge" style="background-color:#fff3cd; color:#856404; border:1px solid #ffeeba;">📤 ${mesEnvioEtiqueta.etiqueta}</span>`
+                    : `<span class="badge" style="background-color:#f1f3f5; color:#adb5bd; border:1px solid #dee2e6;">Sin política</span>`;
+
                 let actualGestion = item.estadoGestion || "Pendiente";
                 let colorFondoSelect = "#fff3cd"; 
                 if (actualGestion === "Trabajado") colorFondoSelect = "#d4edda";
@@ -1927,6 +1997,7 @@
                     <td><span class="badge" style="background-color: #f1f3f5; color: #495057;">${item.mes}</span></td>
                     <td><span class="badge" style="background-color: #eef2f7; color: #0056b3;">${item.anio}</span></td>
                     <td><span style="color: #dc3545; font-weight: bold;">${item.fecha}</span></td>
+                    <td>${mesEnvioHTML}</td>
                     <td><span class="badge" style="background-color: #f8f9fa; color: #6c757d; border: 1px solid #dee2e6;">👤 ${item.usuario}</span></td>
                     <td><span class="badge" style="background-color: #e8f5e9; color: #1b5e20; border: 1px solid #c8e6c9;">📅 ${item.fechaRegistro}</span></td>
                     ${celdaAcciones}
@@ -2191,6 +2262,7 @@
                     item.mes = String(item.mes || '');
                     item.mesRegistro = String(item.mesRegistro || '');
                     item.estadoRecuperacion = evaluarEstadoRecuperacion(item.proveedor, item.laboratorio);
+                    item.mesEnvio = obtenerEtiquetaMesEnvio(item.fecha, item.proveedor, item.laboratorio);
                 });
 
                 const idsEnSheet = new Set(registrosSheet.map(r => String(r.id)));
@@ -2244,6 +2316,7 @@
                     item.mes = String(item.mes || '');
                     item.mesRegistro = String(item.mesRegistro || '');
                     item.estadoRecuperacion = evaluarEstadoRecuperacion(item.proveedor, item.laboratorio);
+                    item.mesEnvio = obtenerEtiquetaMesEnvio(item.fecha, item.proveedor, item.laboratorio);
                 });
 
                 // Reemplazo total: lo que esté en el Sheet es la única fuente de verdad.
