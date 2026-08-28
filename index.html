@@ -99,6 +99,33 @@
             gap: 0 20px;
         }
 
+        .pleca-toggle {
+            display: block;
+            width: 100%;
+            box-sizing: border-box;
+            text-align: center;
+            padding: 12px;
+            margin-bottom: 15px;
+            border: 2px solid #28a745;
+            border-radius: 8px;
+            background-color: #eafbf0;
+            color: #1b5e20;
+            font-weight: bold;
+            font-size: 0.95em;
+            cursor: pointer;
+            transition: background-color 0.15s, color 0.15s;
+        }
+
+        .pleca-toggle:hover {
+            background-color: #d7f5e0;
+        }
+
+        .pleca-toggle.activo {
+            background-color: #28a745;
+            color: #fff;
+            border-color: #1e7e34;
+        }
+
         @media (max-width: 992px) {
             .grid { grid-template-columns: 1fr; }
         }
@@ -505,6 +532,10 @@
                             </div>
                         </div>
 
+                        <button type="button" id="btn-recuperables-salientes" class="pleca-toggle" onclick="toggleRecuperablesSalientes()" title="Muestra productos Recuperables cuyo vencimiento cae dentro de la ventana de anticipación definida por su política (ej: si la política dice '2 meses', se activa desde 2 meses antes de vencer)">
+                            🟢 Recuperables Salientes
+                        </button>
+
                         <div class="form-group" style="margin-bottom: 15px;">
                             <label for="buscador-producto" style="font-size: 0.9em;">🔍 Buscar producto:</label>
                             <input type="text" id="buscador-producto" oninput="actualizarTablaReporte()" placeholder="Escriba el nombre del producto para filtrar los registros..." style="width:100%; box-sizing:border-box;">
@@ -716,6 +747,7 @@
         // Estado del filtro del Dashboard de Riesgo (venta en otras FA)
         let filtroSoloRiesgoOtraFA = false;
         let filtroGestionAgrupadoRiesgo = ''; // '' | 'pendiente' | 'trabajado'
+        let filtroRecuperablesSalientes = false; // true = solo Recuperables dentro de la ventana de meses de su política
 
         // ── MÓDULO DE INDEXEDDB PARA CACHÉ MASIVA DE VENTAS (+240k registros) ──
         const DB_NAME = "ControlVencidosDB";
@@ -1511,6 +1543,20 @@
         // registrado en el mes actual o en el mes inmediatamente anterior.
         // Los registros más viejos quedan bloqueados (de solo lectura) para
         // evitar que se sigan "trabajando" casos de meses ya cerrados.
+        // Diferencia en meses "de calendario" entre una fecha de vencimiento
+        // (string 'yyyy-mm-dd') y otra fecha (objeto Date). Ej: Agosto 2026 →
+        // Octubre 2026 = 2. No cuenta días, solo la distancia de mes/año, que
+        // es como las políticas de recuperación definen su ventana ("2 meses").
+        function diferenciaMesesCalendario(fechaVencStr, fechaBase) {
+            if (!fechaVencStr) return null;
+            const partes = String(fechaVencStr).trim().split('-');
+            if (partes.length !== 3) return null;
+            const anioVenc = parseInt(partes[0]), mesVenc = parseInt(partes[1]);
+            if (isNaN(anioVenc) || isNaN(mesVenc)) return null;
+            const anioBase = fechaBase.getFullYear(), mesBase = fechaBase.getMonth() + 1;
+            return (anioVenc - anioBase) * 12 + (mesVenc - mesBase);
+        }
+
         function esRegistroDelMesGestionable(item) {
             if (!item || !item.fechaRegistro) return true; // sin fecha reconocible, no se bloquea por precaución
 
@@ -1981,6 +2027,18 @@
             selectMesReg.value = valorMesRegPrevio;
         }
 
+        function toggleRecuperablesSalientes() {
+            filtroRecuperablesSalientes = !filtroRecuperablesSalientes;
+            const btn = document.getElementById('btn-recuperables-salientes');
+            if (btn) {
+                btn.classList.toggle('activo', filtroRecuperablesSalientes);
+                btn.innerHTML = filtroRecuperablesSalientes
+                    ? '🟢 Recuperables Salientes (Activo) ✕'
+                    : '🟢 Recuperables Salientes';
+            }
+            actualizarTablaReporte();
+        }
+
         function actualizarTablaReporte() {
             let listaVisualizacion = obtenerVencidosVisibles();
             if (usuarioActual && esAdminOSuperior(usuarioActual)) {
@@ -1995,6 +2053,25 @@
                 listaVisualizacion = listaVisualizacion.filter(item => (item.estadoGestion || 'Pendiente') === 'Pendiente');
             } else if (filtroGestionAgrupadoRiesgo === 'trabajado') {
                 listaVisualizacion = listaVisualizacion.filter(item => (item.estadoGestion || 'Pendiente') !== 'Pendiente');
+            }
+
+            // "Recuperables Salientes": el producto es Recuperable según la política
+            // (Viñeta+Laboratorio) Y su vencimiento cae dentro de la ventana de
+            // anticipación que esa misma política define (el número de "meses"
+            // extraído de sus Observaciones, ej. "2 meses" = se vuelve accionable
+            // desde 2 meses antes de vencer). Ej: hoy Agosto, vence Octubre = 2
+            // meses de diferencia; si la política dice "2 meses", sí cuenta.
+            if (filtroRecuperablesSalientes) {
+                const hoy = new Date();
+                listaVisualizacion = listaVisualizacion.filter(item => {
+                    const rec = evaluarEstadoRecuperacion(item.proveedor || '', item.laboratorio || '');
+                    if (rec !== 'Recuperable') return false;
+                    const politica = obtenerPolitica(item.proveedor || '', item.laboratorio || '');
+                    if (!politica) return false;
+                    const diff = diferenciaMesesCalendario(item.fecha, hoy);
+                    if (diff === null) return false;
+                    return diff >= 0 && diff <= politica.meses;
+                });
             }
 
             // Buscador de producto (aplica a cualquier rol)
