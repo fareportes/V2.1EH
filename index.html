@@ -58,6 +58,47 @@
             gap: 20px;
         }
 
+        .tabs-nav {
+            display: flex;
+            gap: 6px;
+            border-bottom: 2px solid var(--border-color);
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            width: auto;
+            background: none;
+            color: #555;
+            border: none;
+            border-bottom: 3px solid transparent;
+            border-radius: 6px 6px 0 0;
+            padding: 12px 18px;
+            font-weight: 600;
+            font-size: 0.95em;
+            cursor: pointer;
+        }
+
+        .tab-btn:hover {
+            background-color: #eef2f7;
+            opacity: 1;
+        }
+
+        .tab-btn.active {
+            color: var(--primary-color);
+            border-bottom: 3px solid var(--primary-color);
+            background-color: #eef2f7;
+        }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        .form-grid-responsive {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 0 20px;
+        }
+
         @media (max-width: 992px) {
             .grid { grid-template-columns: 1fr; }
         }
@@ -339,6 +380,7 @@
             </div>
             <div>
                 <button class="btn-secondary" onclick="sincronizarManual()" title="Reemplaza la vista actual con lo que hay guardado en Google Sheets">🔄 Sincronizar</button>
+                <button class="btn-secondary" onclick="cambiarMiContrasena()" title="Cambiar la contraseña de tu propia cuenta">🔑 Cambiar mi Contraseña</button>
                 <button class="btn-secondary" onclick="logout()">Cerrar Sesión</button>
             </div>
         </header>
@@ -382,33 +424,18 @@
                 </div>
             </div>
 
-            <div class="card" id="dashboard-resumen-fa-card" style="display:none;">
-                <h2 style="margin:0 0 5px 0;">🏢 Resumen por FA (todas las sucursales)</h2>
-                <p style="color:#666; font-size:0.85em; margin: 0 0 15px 0;">
-                    Desglose de productos en riesgo con venta en otras FA, por sucursal de origen. Respeta los filtros de Mes Venc., Mes Reg., Política y Estado Gestión (no el de Sucursal, para poder comparar todas). Clic en una fila para filtrar esa FA en el reporte.
-                </p>
-                <div style="overflow-x:auto;">
-                    <table id="tabla-resumen-fa" style="width:100%; border-collapse: collapse;">
-                        <thead>
-                            <tr style="border-bottom: 2px solid var(--border-color); text-align:left;">
-                                <th style="padding:8px;">FA</th>
-                                <th style="padding:8px; text-align:right;">Total en Riesgo</th>
-                                <th style="padding:8px; text-align:right;">⏳ Pendientes</th>
-                                <th style="padding:8px; text-align:right;">✅ Trabajados</th>
-                                <th style="padding:8px;">Avance</th>
-                            </tr>
-                        </thead>
-                        <tbody id="tabla-resumen-fa-body"></tbody>
-                    </table>
-                </div>
+            <div class="tabs-nav" id="tabs-nav">
+                <button type="button" class="tab-btn active" id="tab-btn-registro" onclick="cambiarTab('tab-registro')">📋 Registro y Listado de Productos</button>
+                <button type="button" class="tab-btn" id="tab-btn-carga" onclick="cambiarTab('tab-carga')" style="display:none;">📁 Carga de Archivos</button>
+                <button type="button" class="tab-btn" id="tab-btn-resumen" onclick="cambiarTab('tab-resumen')" style="display:none;">🏢 Resumen por FA</button>
             </div>
 
-            <div class="grid">
-                
-                <div>
-                    <div class="card">
-                        <h2>Registrar Producto</h2>
-                        <form id="vencidos-form" onsubmit="guardarProducto(event)">
+            <div id="tab-registro" class="tab-content active">
+
+                <div class="card">
+                    <h2>Registrar Producto</h2>
+                    <form id="vencidos-form" onsubmit="guardarProducto(event)">
+                        <div class="form-grid-responsive">
                             <div class="form-group">
                                 <label for="prod-sucursal">Sucursal:</label>
                                 <input type="text" id="prod-sucursal" list="sucursales-list" required placeholder="Escriba para buscar sucursal (FA01 - FA118)...">
@@ -451,95 +478,13 @@
                                 <label for="prod-date">Fecha de Vencimiento:</label>
                                 <input type="date" id="prod-date" required>
                             </div>
-                            <div class="form-group" id="form-diagnostico-container" style="display: none; margin-top: 10px;">
-                                <label>Diagnóstico por Viñeta:</label>
-                                <div id="form-diagnostico-badge" style="padding: 10px; border-radius: 4px; font-weight: bold; text-align: center;"></div>
-                            </div>
-                            <button type="submit" class="btn-success">Agregar al Reporte</button>
-                        </form>
-                    </div>
-
-                    <div id="admin-panel" class="card">
-                        <h2>Cargar Políticas de Vencidos (.xlsx)</h2>
-                        <div style="background-color: #fff8e1; padding: 12px; border-radius: 6px; margin-bottom: 20px; border: 1px dashed #ffb300;">
-                            <label style="font-size:0.85em; font-weight: bold; color:#b78103;">Subir archivo con columnas: <strong>Proveedor</strong>, <strong>Laboratorio</strong> y Observaciones</label>
-                            <input type="file" id="politicas-file-input" accept=".xlsx, .xls" style="padding:5px; font-size:0.9em; background: white; border: 1px solid #bdc3c7; width:100%; border-radius:4px; margin-top:5px;">
-                            <small id="politicas-status-msg" style="color: #e65100; font-weight: bold; display:block; margin-top: 5px;"></small>
                         </div>
-
-                        <div id="carga-masiva-productos-container">
-                            <h2>Carga Masiva Proximos a V (.xlsx)</h2>
-                            <div style="background-color: #f0f9eb; padding: 12px; border-radius: 6px; margin-bottom: 20px; border: 1px dashed #67c23a;">
-                                <button type="button" class="btn-download-masivo" onclick="exportarFormatoCargaMasiva()">📥 Descargar Plantilla / Datos (.xlsx)</button>
-                                <input type="file" id="productos-masivo-file-input" accept=".xlsx, .xls" style="padding:5px; font-size:0.9em; background: white; border: 1px solid #bdc3c7; width:100%; border-radius:4px; margin-top:5px;">
-                                <small id="productos-masivo-status" style="color: #67c23a; font-weight: bold; display:block; margin-top: 5px;"></small>
-                                <small id="carga-masiva-aviso-admin" style="display:none; color:#b78103; font-weight:bold; margin-top:5px;">
-                                    ⚠️ Como Admin, solo puede cargar registros del mes actual. Los registros de meses anteriores requieren permiso de Super Usuario.
-                                </small>
-                            </div>
+                        <div class="form-group" id="form-diagnostico-container" style="display: none; margin-top: 10px;">
+                            <label>Diagnóstico por Viñeta:</label>
+                            <div id="form-diagnostico-badge" style="padding: 10px; border-radius: 4px; font-weight: bold; text-align: center;"></div>
                         </div>
-
-                        <h2>Carga Masiva de Reporte Ventas (.xlsx)</h2>
-                        <div style="background-color: #eaf2f8; padding: 12px; border-radius: 6px; margin-bottom: 20px; border: 1px dashed #2980b9;">
-                            <input type="file" id="ventas-file-input" accept=".xlsx, .xls" style="padding:5px; font-size:0.9em; background: white; border: 1px solid #bdc3c7; width:100%; border-radius:4px;">
-                            <small id="ventas-status-msg" style="color: #27ae60; font-weight: bold; display:block; margin-top: 5px;"></small>
-                        </div>
-
-                        <h2>Copia de Seguridad (Backup)</h2>
-                        <div style="background-color: #f8f0fc; padding: 12px; border-radius: 6px; margin-bottom: 20px; border: 1px dashed #b8860b;">
-                            <button onclick="generarBackupSistema()" class="btn-backup">🔒 Generar Backup del Sistema (.json)</button>
-                            <hr style="border: 0; border-top: 1px solid #dee2e6; margin: 10px 0;">
-                            <label for="backup-file-input" style="font-size:0.85em; font-weight: bold; color: #7030a0;">Restaurar desde un Backup (.json):</label>
-                            <input type="file" id="backup-file-input" accept=".json" style="padding:5px; font-size:0.9em; background: white;">
-                        </div>
-
-                        <h2>Cargar Catálogo Oficial (.xlsx)</h2>
-                        <div style="background-color: #f1f3f5; padding: 12px; border-radius: 6px; margin-bottom: 20px; border: 1px dashed #ced4da;">
-                            <label style="font-size:0.85em; font-weight: bold; color:#555;">Subir Productos FA.xlsx con columnas Nombre y Laboratorio:</label>
-                            <input type="file" id="excel-file-input" accept=".xlsx, .xls" style="padding:5px; font-size:0.9em; margin-top:5px;">
-                        </div>
-
-                        <h2>Gestión de Usuarios</h2>
-                        <form id="user-form" onsubmit="crearUsuario(event)">
-                            <div class="form-group">
-                                <label for="new-username">Nuevo Usuario:</label>
-                                <input type="text" id="new-username" required>
-                            </div>
-                            <div class="form-group">
-                                <label for="new-password">Contraseña:</label>
-                                <input type="password" id="new-password" required placeholder="Asigne una contraseña">
-                            </div>
-                            <div class="form-group">
-                                <label for="new-role">Rol Inicial:</label>
-                                <select id="new-role" required onchange="actualizarVisibilidadFANuevoUsuario()">
-                                    <option value="User">Usuario Normal</option>
-                                    <option value="Admin">Administrador</option>
-                                    <option value="SuperAdmin" id="opt-superadmin">Super Usuario</option>
-                                </select>
-                            </div>
-                            <div class="form-group" id="new-fa-group">
-                                <label for="new-fa">FA Asignada:</label>
-                                <input type="text" id="new-fa" list="sucursales-list" placeholder="Ej: FA01">
-                                <small style="color:#6c757d;">El usuario solo podrá ver y registrar en esta FA.</small>
-                            </div>
-                            <button type="submit">Crear Usuario</button>
-                        </form>
-
-                        <h3 style="margin-top: 25px; font-size: 1.1em;">Usuarios Registrados y Permisos</h3>
-                        <div style="overflow-x: auto;">
-                            <table id="users-table">
-                                <thead>
-                                    <tr>
-                                        <th>Usuario</th>
-                                        <th style="text-align: center; width: 110px;">Permisos</th>
-                                        <th style="text-align: center; width: 90px;">FA</th>
-                                        <th style="text-align: right;">Acciones de Cuenta</th>
-                                    </tr>
-                                </thead>
-                                <tbody></tbody>
-                            </table>
-                        </div>
-                    </div>
+                        <button type="submit" class="btn-success">Agregar al Reporte</button>
+                    </form>
                 </div>
 
                 <div>
@@ -635,6 +580,125 @@
                 </div>
 
             </div>
+
+            <div id="tab-carga" class="tab-content">
+                    <div id="admin-panel" class="card">
+                        <h2>Cargar Políticas de Vencidos (.xlsx)</h2>
+                        <div style="background-color: #fff8e1; padding: 12px; border-radius: 6px; margin-bottom: 20px; border: 1px dashed #ffb300;">
+                            <label style="font-size:0.85em; font-weight: bold; color:#b78103;">Subir archivo con columnas: <strong>Proveedor</strong>, <strong>Laboratorio</strong> y Observaciones</label>
+                            <input type="file" id="politicas-file-input" accept=".xlsx, .xls" style="padding:5px; font-size:0.9em; background: white; border: 1px solid #bdc3c7; width:100%; border-radius:4px; margin-top:5px;">
+                            <small id="politicas-status-msg" style="color: #e65100; font-weight: bold; display:block; margin-top: 5px;"></small>
+                        </div>
+
+                        <div id="carga-masiva-productos-container">
+                            <h2>Carga Masiva Proximos a V (.xlsx)</h2>
+                            <div style="background-color: #f0f9eb; padding: 12px; border-radius: 6px; margin-bottom: 20px; border: 1px dashed #67c23a;">
+                                <button type="button" class="btn-download-masivo" onclick="exportarFormatoCargaMasiva()">📥 Descargar Plantilla / Datos (.xlsx)</button>
+                                <input type="file" id="productos-masivo-file-input" accept=".xlsx, .xls" style="padding:5px; font-size:0.9em; background: white; border: 1px solid #bdc3c7; width:100%; border-radius:4px; margin-top:5px;">
+                                <small id="productos-masivo-status" style="color: #67c23a; font-weight: bold; display:block; margin-top: 5px;"></small>
+                                <small id="carga-masiva-aviso-admin" style="display:none; color:#b78103; font-weight:bold; margin-top:5px;">
+                                    ⚠️ Como Admin, solo puede cargar registros del mes actual. Los registros de meses anteriores requieren permiso de Super Usuario.
+                                </small>
+                            </div>
+                        </div>
+
+                        <h2>Carga Masiva de Reporte Ventas (.xlsx)</h2>
+                        <div style="background-color: #eaf2f8; padding: 12px; border-radius: 6px; margin-bottom: 20px; border: 1px dashed #2980b9;">
+                            <input type="file" id="ventas-file-input" accept=".xlsx, .xls" style="padding:5px; font-size:0.9em; background: white; border: 1px solid #bdc3c7; width:100%; border-radius:4px;">
+                            <small id="ventas-status-msg" style="color: #27ae60; font-weight: bold; display:block; margin-top: 5px;"></small>
+                        </div>
+
+                        <h2>Copia de Seguridad (Backup)</h2>
+                        <div style="background-color: #f8f0fc; padding: 12px; border-radius: 6px; margin-bottom: 20px; border: 1px dashed #b8860b;">
+                            <button onclick="generarBackupSistema()" class="btn-backup">🔒 Generar Backup del Sistema (.json)</button>
+                            <hr style="border: 0; border-top: 1px solid #dee2e6; margin: 10px 0;">
+                            <label for="backup-file-input" style="font-size:0.85em; font-weight: bold; color: #7030a0;">Restaurar desde un Backup (.json):</label>
+                            <input type="file" id="backup-file-input" accept=".json" style="padding:5px; font-size:0.9em; background: white;">
+                        </div>
+
+                        <h2>Cargar Catálogo Oficial (.xlsx)</h2>
+                        <div style="background-color: #f1f3f5; padding: 12px; border-radius: 6px; margin-bottom: 20px; border: 1px dashed #ced4da;">
+                            <label style="font-size:0.85em; font-weight: bold; color:#555;">Subir Productos FA.xlsx con columnas Nombre y Laboratorio:</label>
+                            <input type="file" id="excel-file-input" accept=".xlsx, .xls" style="padding:5px; font-size:0.9em; margin-top:5px;">
+                        </div>
+
+                        <h2>Gestión de Usuarios</h2>
+                        <form id="user-form" onsubmit="crearUsuario(event)">
+                            <div class="form-group">
+                                <label for="new-username">Nuevo Usuario:</label>
+                                <input type="text" id="new-username" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="new-password">Contraseña:</label>
+                                <input type="password" id="new-password" required placeholder="Asigne una contraseña">
+                            </div>
+                            <div class="form-group">
+                                <label for="new-role">Rol Inicial:</label>
+                                <select id="new-role" required onchange="actualizarVisibilidadFANuevoUsuario()">
+                                    <option value="User">Usuario Normal</option>
+                                    <option value="Admin">Administrador</option>
+                                    <option value="SuperAdmin" id="opt-superadmin">Super Usuario</option>
+                                </select>
+                            </div>
+                            <div class="form-group" id="new-fa-group">
+                                <label for="new-fa">FA Asignada:</label>
+                                <input type="text" id="new-fa" list="sucursales-list" placeholder="Ej: FA01">
+                                <small style="color:#6c757d;">El usuario solo podrá ver y registrar en esta FA.</small>
+                            </div>
+                            <button type="submit">Crear Usuario</button>
+                        </form>
+
+                        <div id="lista-usuarios-container" style="display:none;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-top: 25px;">
+                                <h3 style="font-size: 1.1em; margin: 0;">Usuarios Registrados y Permisos</h3>
+                                <button type="button" class="btn-secondary" id="btn-toggle-usuarios" style="width:auto; padding:6px 12px; font-size:0.85em;" onclick="toggleTablaUsuarios()">👁️ Mostrar Usuarios</button>
+                            </div>
+                            <div id="users-table-wrapper" style="overflow-x: auto; display:none;">
+                                <table id="users-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Usuario</th>
+                                            <th style="text-align: center; width: 110px;">Permisos</th>
+                                            <th style="text-align: center; width: 90px;">FA</th>
+                                            <th style="text-align: right;">Acciones de Cuenta</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <p id="lista-usuarios-restringido-msg" style="display:none; color:#6c757d; font-size:0.85em; font-style:italic; margin-top:25px;">
+                            🔒 Solo un Super Usuario puede ver el listado de usuarios registrados.
+                        </p>
+                    </div>
+            </div>
+
+            <div id="tab-resumen" class="tab-content">
+                <div class="card" id="dashboard-resumen-fa-card">
+                    <h2 style="margin:0 0 5px 0;">🏢 Resumen por FA (todas las sucursales)</h2>
+                    <p style="color:#666; font-size:0.85em; margin: 0 0 15px 0;">
+                        Desglose de productos en riesgo con venta en otras FA, por sucursal de origen, con detalle de cuántas gestiones se han realizado y de qué tipo. Respeta los filtros de Mes Venc., Mes Reg., Política y Estado Gestión (no el de Sucursal, para poder comparar todas). Clic en una fila para filtrar esa FA en el reporte.
+                    </p>
+                    <div style="overflow-x:auto;">
+                        <table id="tabla-resumen-fa" style="width:100%; border-collapse: collapse;">
+                            <thead>
+                                <tr style="border-bottom: 2px solid var(--border-color); text-align:left;">
+                                    <th style="padding:8px;">FA</th>
+                                    <th style="padding:8px; text-align:right;">Total en Riesgo</th>
+                                    <th style="padding:8px; text-align:right;">⏳ Pendientes</th>
+                                    <th style="padding:8px; text-align:right;">🛠️ Trabajado</th>
+                                    <th style="padding:8px; text-align:right;">📤 Enviado</th>
+                                    <th style="padding:8px; text-align:right;">📣 Impulsado</th>
+                                    <th style="padding:8px; text-align:right;">✅ Total Gestionado</th>
+                                    <th style="padding:8px;">Avance</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-resumen-fa-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
         </div>
     </div>
 
@@ -1188,7 +1252,7 @@
             if (!tbody) return;
 
             if (filas.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="5" style="padding:12px; text-align:center; color:#888;">Sin registros en riesgo con venta en otras FA para los filtros actuales.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="8" style="padding:12px; text-align:center; color:#888;">Sin registros en riesgo con venta en otras FA para los filtros actuales.</td></tr>';
                 return;
             }
 
@@ -1201,7 +1265,10 @@
                         <td style="padding:8px; font-weight:bold;">${f.fa}</td>
                         <td style="padding:8px; text-align:right;">${f.total.toLocaleString('es-HN')}</td>
                         <td style="padding:8px; text-align:right; color:#e65100;">${f.pendientes.toLocaleString('es-HN')}</td>
-                        <td style="padding:8px; text-align:right; color: var(--secondary-color);">${trabajados.toLocaleString('es-HN')}</td>
+                        <td style="padding:8px; text-align:right;">${f.trabajado.toLocaleString('es-HN')}</td>
+                        <td style="padding:8px; text-align:right;">${f.enviado.toLocaleString('es-HN')}</td>
+                        <td style="padding:8px; text-align:right;">${f.impulsado.toLocaleString('es-HN')}</td>
+                        <td style="padding:8px; text-align:right; color: var(--secondary-color); font-weight:bold;">${trabajados.toLocaleString('es-HN')}</td>
                         <td style="padding:8px;">
                             <div class="dash-progreso-track" style="width:100px; display:inline-block; vertical-align:middle;">
                                 <div class="dash-progreso-fill" style="width:${pct}%;"></div>
@@ -1215,6 +1282,7 @@
         function filtrarResumenPorFA(fa) {
             const selectSucursal = document.getElementById('filter-sucursal');
             if (selectSucursal) selectSucursal.value = fa;
+            cambiarTab('tab-registro');
             actualizarTablaReporte();
         }
 
@@ -1228,6 +1296,7 @@
             filtroSoloRiesgoOtraFA = true;
             document.getElementById('dash-toggle-filtro').checked = true;
             filtroGestionAgrupadoRiesgo = (tipo === 'pendiente' || tipo === 'trabajado') ? tipo : '';
+            cambiarTab('tab-registro');
             actualizarTablaReporte();
         }
 
@@ -1650,6 +1719,24 @@
             item.estadoRecuperacion = evaluarEstadoRecuperacion(item.proveedor, item.laboratorio);
         });
 
+        // Sistema de pestañas del panel principal. Cada botón/contenido tiene
+        // el mismo sufijo ('tab-registro', 'tab-carga', 'tab-resumen'); esta
+        // función simplemente activa el par correspondiente y desactiva el resto.
+        function cambiarTab(idTab) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+
+            const contenido = document.getElementById(idTab);
+            if (contenido) contenido.classList.add('active');
+
+            const boton = document.getElementById('tab-btn-' + idTab.replace('tab-', ''));
+            if (boton) boton.classList.add('active');
+
+            // El Resumen por FA solo se recalcula cuando el usuario realmente
+            // entra a esa pestaña, para no gastar ciclos en cada login/filtro.
+            if (idTab === 'tab-resumen') actualizarResumenPorFA();
+        }
+
         async function login() {
             const userIn = document.getElementById('login-user').value.trim();
             const passIn = document.getElementById('login-pass').value;
@@ -1675,6 +1762,16 @@
                 document.getElementById('current-user-display').innerText = cuenta.usuario;
                 document.getElementById('current-role-display').innerText = cuenta.rol;
 
+                // Pestaña "Carga de Archivos": solo Admin y Super Usuario administran
+                // cargas masivas, catálogo, backups y usuarios.
+                document.getElementById('tab-btn-carga').style.display = esAdminOSuperior(cuenta) ? 'inline-block' : 'none';
+                // Pestaña "Resumen por FA": exclusiva de Super Usuario, igual que la
+                // tarjeta que contiene (comparar todas las sucursales entre sí).
+                document.getElementById('tab-btn-resumen').style.display = esSuperUsuario(cuenta) ? 'inline-block' : 'none';
+                // Toda sesión nueva arranca en la pestaña de Registro y Listado,
+                // que es la vista de trabajo diario para cualquier rol.
+                cambiarTab('tab-registro');
+
                 if (esAdminOSuperior(cuenta)) {
                     document.getElementById('admin-panel').style.display = 'block';
                     document.getElementById('admin-export-section').style.display = 'block';
@@ -1687,6 +1784,13 @@
                     document.getElementById('admin-filters-container').style.display = 'none';
                     document.getElementById('tip-modal-msg').style.display = 'none';
                 }
+
+                // El listado de usuarios (con sus roles y FA asignadas) solo lo
+                // puede ver un Super Usuario. Un Admin normal puede seguir
+                // creando cuentas nuevas desde el formulario de arriba, pero
+                // no puede ver ni administrar las cuentas ya existentes.
+                document.getElementById('lista-usuarios-container').style.display = esSuperUsuario(cuenta) ? 'block' : 'none';
+                document.getElementById('lista-usuarios-restringido-msg').style.display = (esAdminOSuperior(cuenta) && !esSuperUsuario(cuenta)) ? 'block' : 'none';
 
                 // La Carga Masiva de Próximos a Vencer la puede usar cualquier Admin+,
                 // pero solo el Super Usuario puede incluir registros de meses anteriores
@@ -2077,6 +2181,87 @@
 
             await enviarAccionUsuarioASheets({ action: "actualizarRolUsuario", usuario: usuario.usuario, rol: nuevoRol, solicitante: usuarioActual ? usuarioActual.usuario : "" });
             actualizarTablaReporte();
+        }
+
+        // Controla la visibilidad de la tabla de usuarios registrados: viene
+        // oculta por defecto para no exponer la lista de cuentas/roles/FA
+        // apenas se entra al panel; el admin la despliega solo si la necesita.
+        function toggleTablaUsuarios() {
+            const wrapper = document.getElementById('users-table-wrapper');
+            const boton = document.getElementById('btn-toggle-usuarios');
+            const oculta = wrapper.style.display === 'none';
+            wrapper.style.display = oculta ? 'block' : 'none';
+            boton.innerText = oculta ? '🙈 Ocultar Usuarios' : '👁️ Mostrar Usuarios';
+        }
+
+        // Cambio de contraseña de la propia cuenta: disponible para cualquier
+        // usuario logueado (User, Admin o Super Usuario), a diferencia de
+        // cambiarClaveUsuario() que es exclusiva del panel de administración
+        // para restablecer la clave de OTRO usuario.
+        async function cambiarMiContrasena() {
+            if (!usuarioActual) return;
+
+            const { value: actual } = await Swal.fire({
+                title: 'Cambiar mi contraseña',
+                input: 'password',
+                inputLabel: 'Contraseña actual',
+                inputPlaceholder: 'Ingresa tu contraseña actual',
+                showCancelButton: true,
+                confirmButtonText: 'Continuar',
+                cancelButtonText: 'Cancelar',
+                inputValidator: (v) => !v ? 'Este campo es obligatorio' : undefined
+            });
+            if (actual === undefined) return; // Canceló
+
+            if (String(actual) !== String(usuarioActual.contrasena)) {
+                Swal.fire('Error', 'La contraseña actual no es correcta.', 'error');
+                return;
+            }
+
+            const { value: nueva } = await Swal.fire({
+                title: 'Nueva contraseña',
+                input: 'password',
+                inputLabel: 'Escribe tu nueva contraseña',
+                inputPlaceholder: 'Nueva contraseña',
+                showCancelButton: true,
+                confirmButtonText: 'Continuar',
+                cancelButtonText: 'Cancelar',
+                inputValidator: (v) => !v || v.trim() === '' ? 'Este campo es obligatorio' : undefined
+            });
+            if (nueva === undefined) return;
+
+            const { value: confirmacion } = await Swal.fire({
+                title: 'Confirma tu nueva contraseña',
+                input: 'password',
+                inputLabel: 'Repite la nueva contraseña',
+                inputPlaceholder: 'Confirmar contraseña',
+                showCancelButton: true,
+                confirmButtonText: 'Guardar',
+                cancelButtonText: 'Cancelar',
+                inputValidator: (v) => !v || v.trim() === '' ? 'Este campo es obligatorio' : undefined
+            });
+            if (confirmacion === undefined) return;
+
+            if (nueva.trim() !== confirmacion.trim()) {
+                Swal.fire('Error', 'Las contraseñas no coinciden. Intenta de nuevo.', 'error');
+                return;
+            }
+
+            Swal.fire({
+                title: 'Guardando...',
+                allowOutsideClick: false,
+                allowEscapeKey: false,
+                didOpen: () => { Swal.showLoading(); }
+            });
+
+            await enviarAccionUsuarioASheets({ action: "actualizarClaveUsuario", usuario: usuarioActual.usuario, contrasena: nueva.trim() });
+
+            // Refleja el cambio también en la sesión actual, ya que
+            // enviarAccionUsuarioASheets recarga usuariosCache desde Sheets.
+            const actualizado = usuariosCache.find(u => u.usuario.toLowerCase() === usuarioActual.usuario.toLowerCase());
+            if (actualizado) usuarioActual = actualizado;
+
+            Swal.fire('Listo', 'Tu contraseña se actualizó correctamente.', 'success');
         }
 
         async function cambiarClaveUsuario(index) {
