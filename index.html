@@ -1507,11 +1507,44 @@
             reader.readAsArrayBuffer(file);
         });
 
+        // Un registro solo puede tener su Estado de Gestión modificado si fue
+        // registrado en el mes actual o en el mes inmediatamente anterior.
+        // Los registros más viejos quedan bloqueados (de solo lectura) para
+        // evitar que se sigan "trabajando" casos de meses ya cerrados.
+        function esRegistroDelMesGestionable(item) {
+            if (!item || !item.fechaRegistro) return true; // sin fecha reconocible, no se bloquea por precaución
+
+            const txt = String(item.fechaRegistro).trim();
+            let fecha = null;
+            if (txt.includes('/')) {
+                const p = txt.split('/');
+                if (p.length === 3) fecha = new Date(parseInt(p[2]), parseInt(p[1]) - 1, parseInt(p[0]));
+            } else if (txt.includes('-')) {
+                const p = txt.split('-');
+                if (p.length === 3) fecha = new Date(parseInt(p[0]), parseInt(p[1]) - 1, parseInt(p[2]));
+            }
+            if (!fecha || isNaN(fecha)) return true; // fecha no interpretable, no se bloquea por precaución
+
+            const hoy = new Date();
+            const mesActual = hoy.getMonth();
+            const anioActual = hoy.getFullYear();
+
+            let mesPrevio = mesActual - 1;
+            let anioPrevio = anioActual;
+            if (mesPrevio < 0) { mesPrevio = 11; anioPrevio = anioActual - 1; }
+
+            const esMesActual = fecha.getFullYear() === anioActual && fecha.getMonth() === mesActual;
+            const esMesAnterior = fecha.getFullYear() === anioPrevio && fecha.getMonth() === mesPrevio;
+
+            return esMesActual || esMesAnterior;
+        }
+
         async function actualizarEstadoGestionInteractiva(id, nuevoEstado) {
             const index = globalVencidos.findIndex(item => item.id == id);
             if (index === -1) return;
 
-            const estadoActual = globalVencidos[index].estadoGestion || "Pendiente";
+            const item = globalVencidos[index];
+            const estadoActual = item.estadoGestion || "Pendiente";
 
             if (estadoActual !== "Pendiente") {
                 alert("⚠️ El Estado de Gestión ya fue definido (" + estadoActual + ") y no puede modificarse.");
@@ -1519,7 +1552,13 @@
                 return;
             }
 
-            globalVencidos[index].estadoGestion = nuevoEstado;
+            if (!esRegistroDelMesGestionable(item)) {
+                alert("🔒 Este registro es de un mes anterior al permitido. Solo se puede gestionar el mes actual y el mes inmediato anterior.");
+                actualizarTablaReporte();
+                return;
+            }
+
+            item.estadoGestion = nuevoEstado;
             localStorage.setItem('vencidos', JSON.stringify(globalVencidos));
 
             await enviarActualizacionEstadoGestion(id, nuevoEstado);
@@ -2003,7 +2042,8 @@
                 const iconosGestion = { Pendiente: '⏳', Trabajado: '✅', Enviado: '✈️', Impulsado: '🚀' };
 
                 let selectorGestionHTML;
-                if (actualGestion === 'Pendiente') {
+                const editablePorMes = esRegistroDelMesGestionable(item);
+                if (actualGestion === 'Pendiente' && editablePorMes) {
                     selectorGestionHTML = `
                         <select class="select-interactivo" style="background-color: ${colorFondoSelect};" onchange="actualizarEstadoGestionInteractiva(${item.id}, this.value); actualizarTablaReporte();">
                             <option value="Pendiente" selected>⏳ Pendiente</option>
@@ -2011,6 +2051,12 @@
                             <option value="Enviado">✈️ Enviado</option>
                             <option value="Impulsado">🚀 Impulsado</option>
                         </select>
+                    `;
+                } else if (actualGestion === 'Pendiente' && !editablePorMes) {
+                    selectorGestionHTML = `
+                        <span class="badge" style="background-color: #f8d7da; color:#842029; cursor: not-allowed;" title="Este registro es de un mes anterior al permitido. Solo se puede gestionar el mes actual y el mes inmediato anterior.">
+                            🔒 Bloqueado (mes anterior)
+                        </span>
                     `;
                 } else {
                     selectorGestionHTML = `
