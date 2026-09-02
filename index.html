@@ -1517,7 +1517,7 @@
 
                     localStorage.setItem('vencidos', JSON.stringify(globalVencidos));
                     actualizarSelectProveedores(document.getElementById('prod-prov').value);
-                    actualizarTablaReporte();
+                    actualizarTablaReporte(true);
 
                     let mensajeStatus = `✓ ¡Éxito! Se inyectaron al reporte ${nuevosRegistrosCargados} filas trabajadas desde el Excel.`;
                     let mensajeAlerta = `¡Carga masiva finalizada con éxito!\nSe añadieron ${nuevosRegistrosCargados} registros analizados según su proveedor/viñeta.`;
@@ -1773,7 +1773,7 @@
                                 item.estadoRecuperacion = evaluarEstadoRecuperacion(item.proveedor, item.laboratorio);
                             });
 
-                            actualizarTablaReporte();
+                            actualizarTablaReporte(true);
                             actualizarDatalistEnPantalla();
                             actualizarSelectProveedores();
                             actualizarTablaUsuarios();
@@ -1907,7 +1907,7 @@
                 }
 
                 actualizarSelectProveedores();
-                actualizarTablaReporte();
+                actualizarTablaReporte(true);
 
                 cargarDesdeSheets();
             } else {
@@ -1978,7 +1978,7 @@
 
                 localStorage.setItem('vencidos', JSON.stringify(globalVencidos));
                 actualizarSelectProveedores();
-                actualizarTablaReporte();
+                actualizarTablaReporte(true);
                 document.getElementById('vencidos-form').reset();
                 document.getElementById('form-diagnostico-container').style.display = 'none';
 
@@ -2039,7 +2039,13 @@
             actualizarTablaReporte();
         }
 
-        function actualizarTablaReporte() {
+        // recalcularOpciones=true SOLO cuando cambió el conjunto de datos
+        // (login, sincronizar, carga masiva, alta/baja de registro, restore).
+        // En cambios de filtro/búsqueda/estado de un solo item no hace falta
+        // reconstruir los <select> de Sucursal/Mes Venc./Mes Reg., porque esas
+        // opciones dependen del set completo de datos, no de qué filtro está
+        // activo. Esto evita un recorrido completo extra en cada tecla o clic.
+        function actualizarTablaReporte(recalcularOpciones = false) {
             let listaVisualizacion = obtenerVencidosVisibles();
             if (usuarioActual && esAdminOSuperior(usuarioActual)) {
                 listaVisualizacion = filtrarLista(listaVisualizacion);
@@ -2084,17 +2090,32 @@
             }
 
             actualizarDashboardRiesgo();
-            poblarSelectoresFiltros();
+            // Los <select> de Sucursal/Mes Venc./Mes Reg. dependen del conjunto
+            // completo de datos, no del filtro activo: solo se reconstruyen
+            // cuando el llamador avisa que los datos cambiaron.
+            if (recalcularOpciones) poblarSelectoresFiltros();
+
             const tbody = document.querySelector('#reporte-table tbody');
-            tbody.innerHTML = '';
             listaVisualizacion.sort((a, b) => new Date(a.fecha) - new Date(b.fecha));
+
+            const esSuper = esSuperUsuario(usuarioActual);
+            const esAdminSup = esAdminOSuperior(usuarioActual);
+            const iconosGestion = { Pendiente: '⏳', Trabajado: '✅', Enviado: '✈️', Impulsado: '🚀' };
+
+            // Construimos todas las filas como un único string y las inyectamos
+            // de una sola vez con innerHTML. Antes cada fila se creaba con
+            // document.createElement + tbody.appendChild dentro del forEach,
+            // lo que fuerza un reflow del navegador por cada registro; con
+            // reportes de cientos/miles de filas eso es lo que provocaba el
+            // "congelamiento" al ingresar y al sincronizar. Un solo innerHTML
+            // al final es muchísimo más rápido.
+            const filasHTML = [];
 
             listaVisualizacion.forEach(item => {
               try {
-                const tr = document.createElement('tr');
-                let celdaAcciones = esSuperUsuario(usuarioActual) ? `<td><button class="btn-delete-item" onclick='eliminarRegistroVencido(${item.id})'>Eliminar</button></td>` : '';
+                let celdaAcciones = esSuper ? `<td><button class="btn-delete-item" onclick='eliminarRegistroVencido(${item.id})'>Eliminar</button></td>` : '';
                 const productoEscapado = String(item.producto || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
-                let productoHTML = esAdminOSuperior(usuarioActual) ? `<strong class="clickable-product" onclick="verTop10Ventas('${productoEscapado}')">${item.producto}</strong>` : `<strong>${item.producto}</strong>`;
+                let productoHTML = esAdminSup ? `<strong class="clickable-product" onclick="verTop10Ventas('${productoEscapado}')">${item.producto}</strong>` : `<strong>${item.producto}</strong>`;
 
                 let ventaHistoricaSucursal = 0;
                 if (mapaTop10Ventas[item.producto]) {
@@ -2115,8 +2136,6 @@
                 if (actualGestion === "Trabajado") colorFondoSelect = "#d4edda";
                 if (actualGestion === "Enviado") colorFondoSelect = "#cce5ff";
                 if (actualGestion === "Impulsado") colorFondoSelect = "#e2d0f8";
-
-                const iconosGestion = { Pendiente: '⏳', Trabajado: '✅', Enviado: '✈️', Impulsado: '🚀' };
 
                 let selectorGestionHTML;
                 const editablePorMes = esRegistroDelMesGestionable(item);
@@ -2143,7 +2162,8 @@
                     `;
                 }
 
-                tr.innerHTML = `
+                filasHTML.push(`
+                <tr>
                     <td><span class="badge badge-sucursal">${item.sucursal}</span></td>
                     <td>${productoHTML}</td>
                     <td><span class="badge" style="background-color: #eaf2f8; color: #2980b9; border: 1px solid #a9cce3; font-weight:bold;">${laboratorioDisplay}</span></td>
@@ -2158,12 +2178,13 @@
                     <td><span class="badge" style="background-color: #f8f9fa; color: #6c757d; border: 1px solid #dee2e6;">👤 ${item.usuario}</span></td>
                     <td><span class="badge" style="background-color: #e8f5e9; color: #1b5e20; border: 1px solid #c8e6c9;">📅 ${item.fechaRegistro}</span></td>
                     ${celdaAcciones}
-                `;
-                tbody.appendChild(tr);
+                </tr>`);
               } catch (error) {
                 console.error("No se pudo mostrar un registro (datos corruptos):", item, error);
               }
             });
+
+            tbody.innerHTML = filasHTML.join('');
         }
 
         function verTop10Ventas(nombreProducto) {
@@ -2198,7 +2219,7 @@
             if (confirm("¿Eliminar este producto?")) {
                 globalVencidos = globalVencidos.filter(item => item.id !== id);
                 localStorage.setItem('vencidos', JSON.stringify(globalVencidos));
-                actualizarTablaReporte();
+                actualizarTablaReporte(true);
 
                 enviarEliminacionASheets(id);
             }
@@ -2508,7 +2529,7 @@
 
                 globalVencidos = [...registrosSheet, ...pendientesLocales];
                 localStorage.setItem('vencidos', JSON.stringify(globalVencidos));
-                actualizarTablaReporte();
+                actualizarTablaReporte(true);
             } catch (error) {
                 console.error("No se pudo sincronizar con Google Sheets:", error);
             }
@@ -2559,7 +2580,7 @@
                 // Reemplazo total: lo que esté en el Sheet es la única fuente de verdad.
                 globalVencidos = registrosSheet;
                 localStorage.setItem('vencidos', JSON.stringify(globalVencidos));
-                actualizarTablaReporte();
+                actualizarTablaReporte(true);
 
                 Swal.fire('Sincronizado', `Se cargaron ${registrosSheet.length} registro(s) desde Google Sheets.`, 'success');
             } catch (error) {
