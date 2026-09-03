@@ -163,6 +163,13 @@
             box-sizing: border-box;
         }
 
+        select:disabled {
+            background-color: #eef2f7;
+            color: #555;
+            cursor: not-allowed;
+            font-weight: 600;
+        }
+
         .select-interactivo {
             padding: 6px;
             font-size: 0.9em;
@@ -827,6 +834,33 @@
             "Siman", "Unipharm"
         ];
 
+        // Laboratorios que, aunque no tengan una viñeta propia en listaVinetasFijas,
+        // se manejan comercialmente bajo la viñeta "Leterago". Cuando el Laboratorio
+        // de un producto coincide con alguno de estos (sin distinguir mayúsculas),
+        // el Proveedor (Viñeta) se autocompleta como "Leterago".
+        const listaLaboratoriosLeterago = [
+            "Garden House Farmaceutico S.A", "Hidrisage", "Iclos Biotecnologia",
+            "Leches Victus", "Medihealth", "Megalabs", "Panalab", "Poen",
+            "Roemmers", "Rowe"
+        ];
+
+        // Dado un nombre de Laboratorio, determina la viñeta/proveedor que le
+        // corresponde automáticamente: si el propio laboratorio ya es una viñeta
+        // fija, se usa tal cual; si es uno de los laboratorios de Leterago, se
+        // asigna "Leterago"; si no hay coincidencia, devuelve null.
+        function resolverVinetaAutomatica(laboratorio) {
+            laboratorio = (laboratorio || "").toString().trim();
+            if (!laboratorio) return null;
+
+            const comoVinetaFija = listaVinetasFijas.find(v => v.toLowerCase() === laboratorio.toLowerCase());
+            if (comoVinetaFija) return comoVinetaFija;
+
+            const esLabLeterago = listaLaboratoriosLeterago.some(l => l.toLowerCase() === laboratorio.toLowerCase());
+            if (esLabLeterago) return "Leterago";
+
+            return null;
+        }
+
         function despliegueFechaActual() {
             const hoy = new Date();
             document.getElementById('fecha-actual-header').innerText = hoy.toLocaleDateString('es-HN', {
@@ -873,6 +907,20 @@
             calcularDiagnosticoEnFormulario();
         }
 
+        // Bloquea (o desbloquea) el select de Proveedor (Viñeta) cuando el
+        // Laboratorio del producto pertenece a listaLaboratoriosLeterago: en
+        // ese caso la viñeta queda fija en "Leterago" y no se debe poder
+        // cambiar manualmente desde el formulario.
+        function actualizarBloqueoProveedor(labAsignado) {
+            const selectProv = document.getElementById('prod-prov');
+            if (!selectProv) return;
+            const esLabLeterago = listaLaboratoriosLeterago.some(l => l.toLowerCase() === (labAsignado || "").toString().trim().toLowerCase());
+            selectProv.disabled = esLabLeterago;
+            selectProv.title = esLabLeterago
+                ? 'Este laboratorio se gestiona bajo la viñeta "Leterago" y no puede cambiarse manualmente.'
+                : '';
+        }
+
         function autoAsignarLaboratorioYProveedor(nombreProducto) {
             const prod = (nombreProducto || document.getElementById('prod-name').value).trim();
             let labAsignado = "Sin Politica";
@@ -880,11 +928,9 @@
                 labAsignado = mapaProductosLaboratorios[prod];
             }
             document.getElementById('prod-lab').value = labAsignado;
-            if (listaVinetasFijas.includes(labAsignado)) {
-                actualizarSelectProveedores(labAsignado);
-            } else {
-                actualizarSelectProveedores("Sin Politica");
-            }
+            const vinetaAuto = resolverVinetaAutomatica(labAsignado);
+            actualizarSelectProveedores(vinetaAuto || "Sin Politica");
+            actualizarBloqueoProveedor(labAsignado);
             calcularDiagnosticoEnFormulario();
         }
 
@@ -1443,9 +1489,10 @@
 
                         let coincidenciaLista = listaVinetasFijas.find(v => v.toLowerCase() === proveedor.toLowerCase());
                         if (coincidenciaLista) {
-                            proveedor = coincidenciaLista; 
+                            proveedor = coincidenciaLista;
                         } else {
-                            proveedor = "Sin Politica";
+                            const vinetaAuto = resolverVinetaAutomatica(laboratorio);
+                            proveedor = vinetaAuto || "Sin Politica";
                         }
 
                         let cantidad = reg['Cant. Vencida'] ? parseInt(reg['Cant. Vencida']) : 0;
@@ -1981,6 +2028,7 @@
                 actualizarTablaReporte(true);
                 document.getElementById('vencidos-form').reset();
                 document.getElementById('form-diagnostico-container').style.display = 'none';
+                actualizarBloqueoProveedor('');
 
                 enviarASheets(nuevoRegistro);
             } catch (error) {
