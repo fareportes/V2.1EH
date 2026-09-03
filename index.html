@@ -581,8 +581,10 @@
                                     <select id="filter-estado-gestion" onchange="actualizarTablaReporte()">
                                         <option value="">-- Todos --</option>
                                         <option value="Pendiente">Pendiente</option>
-                                        <option value="Trabajado">Trabajado</option>
-                                        <option value="Enviado">Enviado</option>
+                                        <option value="Traslado a otra FA">Traslado a otra FA</option>
+                                        <option value="Enviado a FA Bodega">Enviado a FA Bodega</option>
+                                        <option value="Venta en sucursal">Venta en sucursal</option>
+                                        <option value="Salida irrecuperable">Salida irrecuperable</option>
                                         <option value="Impulsado">Impulsado</option>
                                     </select>
                                 </div>
@@ -724,9 +726,11 @@
                                     <th style="padding:8px;">FA</th>
                                     <th style="padding:8px; text-align:right;">Total en Riesgo</th>
                                     <th style="padding:8px; text-align:right;">⏳ Pendientes</th>
-                                    <th style="padding:8px; text-align:right;">🛠️ Trabajado</th>
-                                    <th style="padding:8px; text-align:right;">📤 Enviado</th>
-                                    <th style="padding:8px; text-align:right;">📣 Impulsado</th>
+                                    <th style="padding:8px; text-align:right;">🔁 Traslado</th>
+                                    <th style="padding:8px; text-align:right;">📦 Env. Bodega</th>
+                                    <th style="padding:8px; text-align:right;">🛒 Venta Suc.</th>
+                                    <th style="padding:8px; text-align:right;">❌ Irrecuperable</th>
+                                    <th style="padding:8px; text-align:right;">🚀 Impulsado</th>
                                     <th style="padding:8px; text-align:right;">✅ Total Gestionado</th>
                                     <th style="padding:8px;">Avance</th>
                                 </tr>
@@ -859,6 +863,33 @@
             if (esLabLeterago) return "Leterago";
 
             return null;
+        }
+
+        // Estados de gestión disponibles para un registro de vencido (además
+        // del estado inicial "Pendiente", que no forma parte de esta lista).
+        // Centralizados aquí para que el select interactivo, el filtro, los
+        // iconos, los colores y los dashboards de riesgo/resumen por FA usen
+        // siempre el mismo catálogo.
+        const ESTADOS_GESTION = [
+            { valor: "Traslado a otra FA", icono: "🔁", color: "#cfe2ff" },
+            { valor: "Enviado a FA Bodega", icono: "📦", color: "#cce5ff" },
+            { valor: "Venta en sucursal", icono: "🛒", color: "#d4edda" },
+            { valor: "Salida irrecuperable", icono: "❌", color: "#f8d7da" },
+            { valor: "Impulsado", icono: "🚀", color: "#e2d0f8" }
+        ];
+
+        function infoEstadoGestion(estado) {
+            return ESTADOS_GESTION.find(e => e.valor === estado) || null;
+        }
+        function iconoEstadoGestion(estado) {
+            if (!estado || estado === 'Pendiente') return '⏳';
+            const info = infoEstadoGestion(estado);
+            return info ? info.icono : '📌';
+        }
+        function colorEstadoGestion(estado) {
+            if (!estado || estado === 'Pendiente') return '#fff3cd';
+            const info = infoEstadoGestion(estado);
+            return info ? info.color : '#f0f0f0';
         }
 
         function despliegueFechaActual() {
@@ -1211,19 +1242,20 @@
             }
 
             base = base.filter(tieneVentaEnOtraFA);
-            let pendientes = 0, trabajados = 0, enviados = 0, impulsados = 0;
+            let pendientes = 0;
+            const conteoPorEstado = {};
+            ESTADOS_GESTION.forEach(e => conteoPorEstado[e.valor] = 0);
             base.forEach(item => {
                 const g = item.estadoGestion || 'Pendiente';
-                if (g === 'Trabajado') trabajados++;
-                else if (g === 'Enviado') enviados++;
-                else if (g === 'Impulsado') impulsados++;
-                else pendientes++;
+                if (g !== 'Pendiente' && conteoPorEstado.hasOwnProperty(g)) conteoPorEstado[g]++;
+                else if (g === 'Pendiente') pendientes++;
             });
+            const totalTrabajado = Object.values(conteoPorEstado).reduce((a, b) => a + b, 0);
             return {
                 total: base.length,
                 pendientes,
-                totalTrabajado: trabajados + enviados + impulsados,
-                trabajados, enviados, impulsados
+                totalTrabajado,
+                porEstado: conteoPorEstado
             };
         }
 
@@ -1240,7 +1272,7 @@
             document.getElementById('dash-progreso-bar').style.width = pct + '%';
             document.getElementById('dash-progreso-pct').innerText = pct + '%';
             document.getElementById('dash-breakdown').innerText =
-                `✅ ${stats.trabajados} Trabajado · ✈️ ${stats.enviados} Enviado · 🚀 ${stats.impulsados} Impulsado`;
+                ESTADOS_GESTION.map(e => `${e.icono} ${stats.porEstado[e.valor] || 0} ${e.valor}`).join(' · ');
 
             document.querySelectorAll('#dashboard-riesgo-card .stat-box').forEach(box => box.classList.remove('active'));
             if (filtroSoloRiesgoOtraFA) {
@@ -1303,13 +1335,14 @@
             const porFA = {};
             base.forEach(item => {
                 const fa = String(item.sucursal || 'Sin FA').toUpperCase();
-                if (!porFA[fa]) porFA[fa] = { fa, total: 0, pendientes: 0, trabajado: 0, enviado: 0, impulsado: 0 };
+                if (!porFA[fa]) {
+                    porFA[fa] = { fa, total: 0, pendientes: 0, porEstado: {} };
+                    ESTADOS_GESTION.forEach(e => porFA[fa].porEstado[e.valor] = 0);
+                }
                 porFA[fa].total++;
                 const g = item.estadoGestion || 'Pendiente';
-                if (g === 'Trabajado') porFA[fa].trabajado++;
-                else if (g === 'Enviado') porFA[fa].enviado++;
-                else if (g === 'Impulsado') porFA[fa].impulsado++;
-                else porFA[fa].pendientes++;
+                if (g !== 'Pendiente' && porFA[fa].porEstado.hasOwnProperty(g)) porFA[fa].porEstado[g]++;
+                else if (g === 'Pendiente') porFA[fa].pendientes++;
             });
 
             return Object.values(porFA).sort((a, b) => a.fa.localeCompare(b.fa));
@@ -1330,22 +1363,23 @@
             if (!tbody) return;
 
             if (filas.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="8" style="padding:12px; text-align:center; color:#888;">Sin registros en riesgo con venta en otras FA para los filtros actuales.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="10" style="padding:12px; text-align:center; color:#888;">Sin registros en riesgo con venta en otras FA para los filtros actuales.</td></tr>';
                 return;
             }
 
             const selectSucursal = document.getElementById('filter-sucursal');
             tbody.innerHTML = filas.map(f => {
-                const trabajados = f.trabajado + f.enviado + f.impulsado;
+                const trabajados = Object.values(f.porEstado).reduce((a, b) => a + b, 0);
                 const pct = f.total > 0 ? Math.round((trabajados / f.total) * 100) : 0;
+                const celdasEstados = ESTADOS_GESTION.map(e =>
+                    `<td style="padding:8px; text-align:right;">${(f.porEstado[e.valor] || 0).toLocaleString('es-HN')}</td>`
+                ).join('');
                 return `
                     <tr style="border-bottom:1px solid var(--border-color); cursor:pointer;" onclick="filtrarResumenPorFA('${f.fa}')" title="Ver ${f.fa} en el reporte">
                         <td style="padding:8px; font-weight:bold;">${f.fa}</td>
                         <td style="padding:8px; text-align:right;">${f.total.toLocaleString('es-HN')}</td>
                         <td style="padding:8px; text-align:right; color:#e65100;">${f.pendientes.toLocaleString('es-HN')}</td>
-                        <td style="padding:8px; text-align:right;">${f.trabajado.toLocaleString('es-HN')}</td>
-                        <td style="padding:8px; text-align:right;">${f.enviado.toLocaleString('es-HN')}</td>
-                        <td style="padding:8px; text-align:right;">${f.impulsado.toLocaleString('es-HN')}</td>
+                        ${celdasEstados}
                         <td style="padding:8px; text-align:right; color: var(--secondary-color); font-weight:bold;">${trabajados.toLocaleString('es-HN')}</td>
                         <td style="padding:8px;">
                             <div class="dash-progreso-track" style="width:100px; display:inline-block; vertical-align:middle;">
@@ -2148,7 +2182,6 @@
 
             const esSuper = esSuperUsuario(usuarioActual);
             const esAdminSup = esAdminOSuperior(usuarioActual);
-            const iconosGestion = { Pendiente: '⏳', Trabajado: '✅', Enviado: '✈️', Impulsado: '🚀' };
 
             // Construimos todas las filas como un único string y las inyectamos
             // de una sola vez con innerHTML. Antes cada fila se creaba con
@@ -2180,20 +2213,18 @@
                 let badgeEstadoClase = estRec === "Recuperable" ? "badge-recuperable" : "badge-irrecuperable";
 
                 let actualGestion = item.estadoGestion || "Pendiente";
-                let colorFondoSelect = "#fff3cd"; 
-                if (actualGestion === "Trabajado") colorFondoSelect = "#d4edda";
-                if (actualGestion === "Enviado") colorFondoSelect = "#cce5ff";
-                if (actualGestion === "Impulsado") colorFondoSelect = "#e2d0f8";
+                let colorFondoSelect = colorEstadoGestion(actualGestion);
 
                 let selectorGestionHTML;
                 const editablePorMes = esRegistroDelMesGestionable(item);
                 if (actualGestion === 'Pendiente' && editablePorMes) {
+                    const opcionesGestion = ESTADOS_GESTION.map(e =>
+                        `<option value="${e.valor}">${e.icono} ${e.valor}</option>`
+                    ).join('');
                     selectorGestionHTML = `
                         <select class="select-interactivo" style="background-color: ${colorFondoSelect};" onchange="actualizarEstadoGestionInteractiva(${item.id}, this.value); actualizarTablaReporte();">
                             <option value="Pendiente" selected>⏳ Pendiente</option>
-                            <option value="Trabajado">✅ Trabajado</option>
-                            <option value="Enviado">✈️ Enviado</option>
-                            <option value="Impulsado">🚀 Impulsado</option>
+                            ${opcionesGestion}
                         </select>
                     `;
                 } else if (actualGestion === 'Pendiente' && !editablePorMes) {
@@ -2205,7 +2236,7 @@
                 } else {
                     selectorGestionHTML = `
                         <span class="badge" style="background-color: ${colorFondoSelect}; cursor: not-allowed;" title="El Estado de Gestión ya fue definido y no puede modificarse">
-                            ${iconosGestion[actualGestion] || ''} ${actualGestion} 🔒
+                            ${iconoEstadoGestion(actualGestion)} ${actualGestion} 🔒
                         </span>
                     `;
                 }
