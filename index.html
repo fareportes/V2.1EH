@@ -4,368 +4,286 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Carga Masiva Proximos a V - Sistema de Gestión</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <style>
         :root {
-            --primary-color: #0056b3;
-            --secondary-color: #28a745;
-            --dark-color: #333;
-            --light-color: #f8f9fa;
-            --border-color: #dee2e6;
+            --primary-color: #0f6b63;
+            --primary-strong: #0b514b;
+            --secondary-color: #2f7d4f;
+            --dark-color: #1c2b2a;
+            --light-color: #eef2f1;
+            --border-color: #dce3e1;
+            --ink: #14302f;
+            --paper: #f4f6f5;
+            --muted: #5e6f6d;
+            --warn: #b45309;
+            --warn-bg: #fef3e2;
+            --ok-bg: #e6f4ea;
+            --bad: #b3261e;
+            --bad-bg: #fce9e7;
+            --radius: 8px;
+            --font: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
         }
+        * { box-sizing: border-box; }
+        body { font-family: var(--font); font-size: 15px; line-height: 1.5; background: var(--paper); margin: 0; color: var(--dark-color); }
+        h1, h2, h3 { line-height: 1.25; }
+        :focus-visible { outline: 3px solid rgba(15,107,99,.45); outline-offset: 2px; }
 
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: #eef2f7;
-            margin: 0;
-            padding: 0;
-            color: var(--dark-color);
-        }
+        #login-container { width: calc(100% - 32px); max-width: 420px; margin: 12vh auto; background: #fff; padding: 36px 32px 28px; border-radius: 12px; border: 1px solid var(--border-color); border-top: 6px solid var(--ink); box-shadow: 0 12px 32px rgba(20,48,47,.10); }
+        #login-container h2 { text-align: left; font-size: 1.6em; margin: 0 0 4px; color: var(--ink); border: none; padding: 0; }
+        .login-sub { color: var(--muted); margin: 0 0 24px; font-size: .92em; }
+        #login-error { color: var(--bad); margin-top: 12px; font-size: .9em; min-height: 1.2em; }
+        #dashboard { display: none; }
 
-        #login-container {
-            width: 100%;
-            max-width: 400px;
-            margin: 100px auto;
-            background: #fff;
-            padding: 30px;
-            border-radius: 8px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-        }
+        header { background: var(--ink); color: #fff; padding: 14px 32px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+        header h1 { margin: 0; font-size: 1.25em; font-weight: 600; letter-spacing: .01em; }
+        header small { color: #b9cfcc; }
+        .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+        header .btn-secondary { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.35); font-weight: 500; }
+        header .btn-secondary:hover { background: rgba(255,255,255,.12); }
 
-        #dashboard {
-            display: none;
-        }
+        .container { max-width: 1750px; margin: 28px auto; padding: 0 24px; }
+        .grid { display: grid; grid-template-columns: 1fr 2.5fr; gap: 20px; }
+        @media (max-width: 992px) { .grid { grid-template-columns: 1fr; } }
 
-        header {
-            background-color: var(--primary-color);
-            color: white;
-            padding: 15px 30px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .container {
-            max-width: 1750px;
-            margin: 30px auto;
-            padding: 0 20px;
-        }
-
-        .grid {
-            display: grid;
-            grid-template-columns: 1fr 2.5fr;
-            gap: 20px;
-        }
-
-        .tabs-nav {
-            display: flex;
-            gap: 6px;
-            border-bottom: 2px solid var(--border-color);
-            margin-bottom: 20px;
-            flex-wrap: wrap;
-        }
-
-        .tab-btn {
-            width: auto;
-            background: none;
-            color: #555;
-            border: none;
-            border-bottom: 3px solid transparent;
-            border-radius: 6px 6px 0 0;
-            padding: 12px 18px;
-            font-weight: 600;
-            font-size: 0.95em;
-            cursor: pointer;
-        }
-
-        .tab-btn:hover {
-            background-color: #eef2f7;
-            opacity: 1;
-        }
-
-        .tab-btn.active {
-            color: var(--primary-color);
-            border-bottom: 3px solid var(--primary-color);
-            background-color: #eef2f7;
-        }
-
+        .tabs-nav { display: flex; gap: 4px; border-bottom: 1px solid var(--border-color); margin-bottom: 20px; flex-wrap: wrap; }
+        .tab-btn { width: auto; background: none; color: var(--muted); border: none; border-bottom: 3px solid transparent; border-radius: 0; padding: 12px 18px; margin-bottom: -1px; font-weight: 600; font-size: .95em; cursor: pointer; }
+        .tab-btn:hover { color: var(--ink); background: rgba(15,107,99,.06); }
+        .tab-btn.active { color: var(--primary-color); border-bottom-color: var(--primary-color); background: none; }
         .tab-content { display: none; }
         .tab-content.active { display: block; }
 
-        .form-grid-responsive {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-            gap: 0 20px;
-        }
+        .form-grid-responsive { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 20px; }
 
-        .pleca-toggle {
-            display: block;
-            width: 100%;
-            box-sizing: border-box;
-            text-align: center;
-            padding: 12px;
-            margin-bottom: 15px;
-            border: 2px solid #28a745;
-            border-radius: 8px;
-            background-color: #eafbf0;
-            color: #1b5e20;
-            font-weight: bold;
-            font-size: 0.95em;
-            cursor: pointer;
-            transition: background-color 0.15s, color 0.15s;
-        }
+        .card { background: #fff; padding: 24px; border-radius: 10px; border: 1px solid var(--border-color); margin-bottom: 20px; }
+        h2 { margin: 0 0 16px; color: var(--ink); font-size: 1.15em; font-weight: 600; padding-bottom: 12px; border-bottom: 1px solid var(--border-color); }
+        .card h2 + div, .card h2 + form { margin-top: 4px; }
+        #admin-panel h2:not(:first-child) { margin-top: 32px; }
+        .form-group { margin-bottom: 16px; }
+        label { display: block; margin-bottom: 6px; font-weight: 600; font-size: .9em; }
+        input, select { width: 100%; padding: 10px 12px; border: 1px solid #c3cfcc; border-radius: 6px; background: #fff; font: inherit; color: inherit; }
+        input:hover, select:hover { border-color: #8aa09c; }
+        input:focus, select:focus { border-color: var(--primary-color); outline: 3px solid rgba(15,107,99,.2); outline-offset: 0; }
+        input[type="checkbox"] { width: auto; accent-color: var(--primary-color); }
+        input[type="file"] { padding: 8px; background: #fff; }
+        select:disabled { background: var(--light-color); color: var(--muted); cursor: not-allowed; font-weight: 600; }
+        .select-interactivo { padding: 6px 8px; font-size: .88em; font-weight: 600; border-radius: 6px; border: 1px solid rgba(0,0,0,.18); cursor: pointer; width: auto; }
 
-        .pleca-toggle:hover {
-            background-color: #d7f5e0;
-        }
+        button { background: var(--primary-color); color: #fff; border: 1px solid transparent; padding: 10px 16px; border-radius: 6px; cursor: pointer; font: inherit; font-weight: 600; width: 100%; transition: background-color .15s; }
+        button:hover { background: var(--primary-strong); }
+        .btn-secondary { background: #fff; color: var(--ink); border-color: #c3cfcc; width: auto; }
+        .btn-secondary:hover { background: var(--light-color); }
+        .btn-success { background: var(--primary-color); }
+        .btn-excel { background: #fff; color: #107c41; border-color: #107c41; margin-bottom: 16px; width: 100%; padding: 12px; }
+        .btn-excel:hover { background: #107c41; color: #fff; }
+        .btn-download-masivo { background: #fff; color: var(--primary-color); border-color: var(--primary-color); margin-bottom: 10px; }
+        .btn-download-masivo:hover { background: var(--primary-color); color: #fff; }
+        .btn-action { padding: 5px 10px; font-size: .85em; width: auto; margin-right: 4px; }
+        .btn-role-toggle { display: inline-block; padding: 5px 12px; font-size: .82em; text-align: center; width: 92px; border: 1px solid transparent; }
+        .btn-role-admin { background: #e3eef5; color: #174b6e; border-color: #c4d9e6; }
+        .btn-role-admin:hover { background: #d3e5f0; }
+        .btn-role-user { background: var(--ok-bg); color: #1d5a37; border-color: #c5e3cf; }
+        .btn-role-user:hover { background: #d6edde; }
+        .btn-role-super { background: var(--bad-bg); color: #7d1a13; border-color: #f2c6c1; }
+        .btn-role-super:hover { background: #f8d9d5; }
+        .btn-password { background: var(--warn-bg); color: #7a3a05; border-color: #f2d6ae; }
+        .btn-password:hover { background: #fbe5c4; }
+        .btn-delete-item { background: #fff; color: var(--bad); border: 1px solid #efc2be; padding: 4px 9px; font-size: .85em; width: auto; }
+        .btn-delete-item:hover { background: var(--bad); color: #fff; }
 
-        .pleca-toggle.activo {
-            background-color: #28a745;
-            color: #fff;
-            border-color: #1e7e34;
-        }
+        .btn-borrador { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: #fff; color: var(--ink); border: 1px solid #c3cfcc; border-radius: 8px; font-size: 15px; line-height: 1; cursor: pointer; }
+        .btn-borrador:hover { background: var(--light-color); border-color: #8aa09c; }
+        .filter-box { background: var(--paper); border: 1px solid var(--border-color); padding: 16px; border-radius: var(--radius); margin-bottom: 16px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); flex: 1; min-width: 0; gap: 14px; }
 
-        @media (max-width: 992px) {
-            .grid { grid-template-columns: 1fr; }
-        }
+        @media (max-width: 700px) { .filter-box { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        .upload-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; align-items: stretch; }
+        .upload-col { display: flex; flex-direction: column; min-width: 0; }
+        .upload-col h2 { font-size: 1em; min-height: 3.1em; display: flex; align-items: flex-end; }
+        .upload-box { flex: 1; background: var(--paper); border: 1px dashed #9db3af; border-radius: 8px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+        .upload-box > * { margin: 0 !important; }
+        .upload-box input[type="file"] { width: 100% !important; }
+        .btn-download-masivo { margin-bottom: 0; }
+        .seg { display: inline-flex; border: 1px solid #c3cfcc; border-radius: 6px; overflow: hidden; margin: 0 0 14px; }
+        .seg button { width: auto; border-radius: 0; border: none; background: #fff; color: var(--ink); padding: 7px 16px; font-weight: 500; }
+        .seg button:hover { background: var(--light-color); }
+        .seg button.activo { background: var(--primary-color); color: #fff; }
+        .pleca-toggle { display: block; width: 100%; text-align: center; padding: 10px 14px; margin-bottom: 14px; border: 1px solid #b7d5c2; border-radius: 6px; background: var(--ok-bg); color: #1d5a37; font-weight: 600; cursor: pointer; }
+        .pleca-toggle:hover { background: #d6edde; }
+        .pleca-toggle.activo { background: var(--secondary-color); color: #fff; border-color: #24633e; }
 
-        .card {
-            background: white;
-            padding: 20px;
-            border-radius: 8px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-            margin-bottom: 20px;
-        }
+        table { width: 100%; border-collapse: collapse; margin-top: 12px; font-variant-numeric: tabular-nums; }
+        th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border-color); vertical-align: middle; font-size: .9em; }
+        th { background: var(--light-color); color: var(--muted); font-weight: 600; border-bottom: 2px solid #c3cfcc; white-space: nowrap; }
+        tbody tr:hover { background: #f7faf9; }
 
-        h2 {
-            margin-top: 0;
-            color: var(--primary-color);
-            border-bottom: 2px solid var(--light-color);
-            padding-bottom: 10px;
-        }
+        .badge { padding: 3px 9px; border-radius: 999px; font-size: .82em; font-weight: 600; display: inline-block; white-space: nowrap; }
+        .badge-date { background: var(--light-color); color: var(--ink); font-size: .9em; padding: 7px 14px; border: 1px solid var(--border-color); }
+        .badge-sucursal { background: var(--ink); color: #fff; border-radius: 4px; }
+        .badge-venta { background: transparent; color: var(--ink); border: 1px solid #c3cfcc; }
+        .badge-recuperable { background: var(--ok-bg); color: #1d5a37; border: 1px solid #c5e3cf; }
+        .badge-irrecuperable { background: var(--bad-bg); color: #8a1c15; border: 1px solid #f2c6c1; }
+        .badge-prioridad-alta { background: var(--bad-bg); color: #8a1c15; border: 1px solid #f2c6c1; }
+        .badge-prioridad-media { background: var(--warn-bg); color: #7a3a05; border: 1px solid #f2d6ae; }
+        .badge-prioridad-baja { background: var(--ok-bg); color: #1d5a37; border: 1px solid #c5e3cf; }
+        .badge-prioridad-na { background: var(--light-color); color: #7b8c89; border: 1px solid var(--border-color); }
 
-        .form-group {
-            margin-bottom: 15px;
-        }
+        .prioridad-filtros { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+        .btn-prioridad { flex: 1; min-width: 100px; margin-bottom: 0; }
+        .btn-prioridad.alta { border-color: #efc2be; background: var(--bad-bg); color: #8a1c15; }
+        .btn-prioridad.alta:hover { background: #f8d9d5; }
+        .btn-prioridad.alta.activo { background: var(--bad); color: #fff; border-color: #8a1c15; }
+        .btn-prioridad.media { border-color: #f2d6ae; background: var(--warn-bg); color: #7a3a05; }
+        .btn-prioridad.media:hover { background: #fbe5c4; }
+        .btn-prioridad.media.activo { background: var(--warn); color: #fff; border-color: #7a3a05; }
+        .btn-prioridad.baja { border-color: #b7d5c2; background: var(--ok-bg); color: #1d5a37; }
+        .btn-prioridad.baja:hover { background: #d6edde; }
+        .btn-prioridad.baja.activo { background: var(--secondary-color); color: #fff; border-color: #24633e; }
+        #prioridad-conteo { font-size: .85em; color: var(--muted); margin: -6px 0 14px; }
 
-        label {
-            display: block;
-            margin-bottom: 5px;
-            font-weight: 600;
-        }
+        .clickable-product { color: var(--primary-color); cursor: pointer; font-weight: 500; text-decoration: underline dotted 1px; text-underline-offset: 3px; }
+        .clickable-product:hover { color: var(--primary-strong); text-decoration-style: solid; }
 
-        input, select {
-            width: 100%;
-            padding: 10px;
-            border: 1px solid var(--border-color);
-            border-radius: 4px;
-            box-sizing: border-box;
-        }
-
-        select:disabled {
-            background-color: #eef2f7;
-            color: #555;
-            cursor: not-allowed;
-            font-weight: 600;
-        }
-
-        .select-interactivo {
-            padding: 6px;
-            font-size: 0.9em;
-            font-weight: bold;
-            border-radius: 4px;
-            border: 1px solid #ccc;
-            cursor: pointer;
-            width: auto;
-        }
-
-        button {
-            background-color: var(--primary-color);
-            color: white;
-            border: none;
-            padding: 10px 15px;
-            border-radius: 4px;
-            cursor: pointer;
-            font-weight: bold;
-            width: 100%;
-        }
-
-        button:hover { opacity: 0.9; }
-        .btn-secondary { background-color: #6c757d; width: auto; }
-        .btn-success { background-color: var(--secondary-color); }
-        .btn-excel { background-color: #107c41; color: white; margin-bottom: 15px; width: 100%; font-size: 1.05em; padding: 12px; }
-        .btn-download-masivo { background-color: #2e7d32; color: white; margin-bottom: 10px; width: 100%; font-size: 0.95em; padding: 10px; }
-        .btn-backup { background-color: #7030a0; color: white; margin-bottom: 10px; }
-        
-        .btn-action { padding: 5px 10px; font-size: 0.85em; width: auto; font-weight: bold; margin-right: 4px; border-radius: 4px; }
-        
-        .btn-role-toggle { border: 1px solid transparent; cursor: pointer; display: inline-block; padding: 5px 12px; font-size: 0.85em; font-weight: bold; border-radius: 4px; text-align: center; width: 85px; }
-        .btn-role-admin { background-color: #e3f2fd; color: #0d47a1; border-color: #bbdefb; }
-        .btn-role-admin:hover { background-color: #d0e8fd; }
-        .btn-role-user { background-color: #e8f5e9; color: #1b5e20; border-color: #c8e6c9; }
-        .btn-role-user:hover { background-color: #dcedd5; }
-        .btn-role-super { background-color: #fdecea; color: #7d1a13; border-color: #f5c6c0; }
-        .btn-role-super:hover { background-color: #fbdcd8; }
-
-        .btn-password { background-color: #ffc107; color: #212529; }
-        .btn-password:hover { background-color: #e0a800; }
-        .btn-delete-item { background-color: #dc3545; color: white; padding: 4px 8px; font-size: 0.85em; width: auto; font-weight: bold; border-radius: 4px; border: none; }
-        .btn-delete-item:hover { background-color: #c82333; }
-
-        .filter-box {
-            background-color: #f8f9fa;
-            border: 1px solid var(--border-color);
-            padding: 15px;
-            border-radius: 6px;
-            margin-bottom: 15px;
-            display: grid;
-            grid-template-columns: repeat(5, 1fr);
-            gap: 15px;
-        }
-
-        @media (max-width: 768px) {
-            .filter-box { grid-template-columns: 1fr; }
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 15px;
-        }
-
-        th, td {
-            padding: 10px;
-            text-align: left;
-            border-bottom: 1px solid var(--border-color);
-            vertical-align: middle;
-            font-size: 0.92em;
-        }
-
-        th {
-            background-color: var(--light-color);
-            color: var(--dark-color);
-        }
-
-        .badge {
-            padding: 4px 8px;
-            border-radius: 4px;
-            font-size: 0.85em;
-            font-weight: bold;
-            display: inline-block;
-        }
-        .badge-date { background-color: #fff3cd; color: #856404; font-size: 1em; padding: 8px 12px; border: 1px solid #ffeeba; }
-        .badge-sucursal { background-color: #e2f0d9; color: #385723; }
-        .badge-venta { background-color: #e1f5fe; color: #0288d1; border: 1px solid #b3e5fc; }
-        
-        .badge-recuperable { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
-        .badge-irrecuperable { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
-
-        .clickable-product {
-            color: #0056b3;
-            cursor: pointer;
-            text-decoration: underline dashed 1px;
-        }
-        .clickable-product:hover {
-            color: #003d82;
-            background-color: #f0f4f8;
-        }
-
-        /* ---- Dashboard: Riesgo de Vencimiento con Venta en Otras FA ---- */
-        .stats-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 12px;
-        }
-        @media (max-width: 700px) {
-            .stats-grid { grid-template-columns: 1fr; }
-        }
-        .stat-box {
-            background-color: #f8f9fa;
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            padding: 15px;
-            text-align: center;
-            cursor: pointer;
-            transition: transform 0.15s, box-shadow 0.15s;
-        }
-        .stat-box:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 10px rgba(0,0,0,0.08);
-        }
-        .stat-box.active {
-            border-color: var(--primary-color);
-            box-shadow: 0 0 0 2px rgba(0,86,179,0.25);
-        }
-        .stat-num {
-            display: block;
-            font-size: 1.9em;
-            font-weight: bold;
-            line-height: 1.2;
-        }
-        .stat-label {
-            font-size: 0.85em;
-            color: #666;
-        }
-        .stat-total .stat-num { color: var(--primary-color); }
-        .stat-pendiente .stat-num { color: #e65100; }
+        /* Resumen de riesgo: tres cifras en una franja, la barra de avance debajo */
+        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--border-color); border-radius: 10px; overflow: hidden; }
+        @media (max-width: 700px) { .stats-grid { grid-template-columns: 1fr; } }
+        .stat-box { background: #fff; padding: 18px 22px; text-align: left; cursor: pointer; border-right: 1px solid var(--border-color); border-bottom: 4px solid transparent; transition: background-color .15s; }
+        .stat-box:last-child { border-right: none; }
+        .stat-box:hover { background: var(--paper); }
+        .stat-box.active { background: var(--paper); border-bottom-color: var(--primary-color); }
+        .stat-num { display: block; font-size: 2.4em; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+        .stat-label { font-size: .88em; color: var(--muted); }
+        .stat-total .stat-num { color: var(--ink); }
+        .stat-pendiente .stat-num { color: var(--warn); }
         .stat-trabajado .stat-num { color: var(--secondary-color); }
+        .dash-progreso-track { background: var(--light-color); border-radius: 999px; height: 12px; overflow: hidden; }
+        .dash-progreso-fill { background: var(--secondary-color); height: 100%; width: 0%; border-radius: 999px; transition: width .3s; }
 
-        .dash-progreso-track {
-            background-color: #eef2f7;
-            border-radius: 10px;
-            height: 10px;
-            overflow: hidden;
+        /* Totales de "Productos trasladados": en una fila compacta */
+        #dashboard-traslados-card .stats-grid { display: flex; flex-wrap: wrap; gap: 10px; border: none; border-radius: 0; overflow: visible; }
+        #dashboard-traslados-card .stat-box { display: flex; align-items: baseline; gap: 8px; padding: 6px 14px; border: 1px solid var(--border-color); border-radius: 8px; }
+        #dashboard-traslados-card .stat-box:last-child { border-right: 1px solid var(--border-color); }
+        #dashboard-traslados-card .stat-num { font-size: 1.35em; }
+        #dashboard-traslados-card .stat-label { font-size: .8em; white-space: nowrap; }
+        /* ── Hojas del resumen (una tabla por hoja) ── */
+        .hojas-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
+        .hoja-btn { width: auto; background: #fff; color: var(--ink); border: 1px solid var(--border-color); border-radius: 999px; padding: 8px 16px; font-size: .9em; font-weight: 500; }
+        .hoja-btn:hover { background: var(--light-color); }
+        .hoja-btn.active { background: var(--ink); border-color: var(--ink); color: #fff; }
+        /* ── Análisis (Admin): tarjetas y tablas ── */
+        .an-card { background: #fff; border: 1px solid var(--border-color); border-radius: 14px; padding: 22px 24px 18px; min-width: 0; }
+        .an-head h3 { margin: 0; font-size: 1.08em; font-weight: 600; color: var(--ink); }
+        .an-head p { margin: 4px 0 0; max-width: 72ch; font-size: .85em; line-height: 1.5; color: var(--muted); }
+        .an-filtro { display: flex; align-items: center; gap: 10px; margin: 14px 0 2px; }
+        .an-filtro label { margin: 0; color: var(--muted); font-size: .85em; font-weight: 600; }
+        .an-filtro select { width: auto; min-width: 220px; max-width: 100%; padding: 7px 10px; font-size: .9em; }
+        .an-scroll { overflow: auto; max-height: 540px; margin-top: 10px; }
+        .an-table { margin-top: 0; }
+        .an-table th { position: sticky; top: 0; z-index: 1; background: #fff; color: var(--muted); font-size: .78em; font-weight: 600; padding: 9px 12px; border-bottom: 1px solid var(--border-color); }
+        .an-table td { padding: 12px; border-bottom: 1px solid #edf1f0; font-size: .92em; }
+        .an-table tbody tr:last-child td { border-bottom: none; }
+        .an-table tbody tr:hover td { background: #f5faf9; }
+        .an-table .num { text-align: right; }
+        .an-table .mute { color: #9aa8a6; }
+        .an-bar { display: inline-grid; grid-template-columns: 84px 112px; align-items: center; gap: 12px; }
+        .an-bar b { font-weight: 600; text-align: right; }
+        .an-track { display: block; height: 6px; border-radius: 999px; background: #e6eceb; overflow: hidden; }
+        .an-track > i { display: block; height: 100%; border-radius: 999px; background: var(--primary-color); }
+        .an-pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .85em; font-weight: 600; background: #eef2f1; color: #3d524f; }
+        .an-pill.warn { background: var(--warn-bg); color: #8a4b06; }
+        /* Tablas de resumen: cifras, montos y encabezados en una sola línea (el contenedor ya tiene scroll horizontal) */
+        #tabla-resumen-meses th, #tabla-resumen-meses td,
+        #tabla-resumen-fa th, #tabla-resumen-fa td,
+        #tabla-registros-usuario th, #tabla-registros-usuario td,
+        #tabla-traslados th, #tabla-traslados td:not(:nth-child(2)) { white-space: nowrap; }
+        #tabla-traslados td:nth-child(2) { min-width: 220px; }
+        #tabla-proveedor th, #tabla-proveedor td { white-space: nowrap; }
+        /* Reporte principal: solo Producto, Laboratorio y Viñeta pueden saltar de línea */
+        #reporte-table td:not(:nth-child(2)):not(:nth-child(3)):not(:nth-child(4)) { white-space: nowrap; }
+        #reporte-table td:nth-child(2) { min-width: 240px; }
+        .stat-num { white-space: nowrap; }
+        .rm-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 14px; }
+        .rm-barra .seg { margin: 0; }
+        .rm-filtros { display: flex; gap: 8px; flex-wrap: wrap; }
+        .rm-filtros .pleca-toggle { display: inline-block; width: auto; margin: 0; padding: 6px 14px; border-radius: 999px; font-size: .85em; flex: none; min-width: 0; white-space: nowrap; }
+        /* Barra de herramientas del reporte (compacta) */
+        .rep-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 12px; }
+        .rep-search { flex: 1 1 260px; min-width: 0; }
+        .rep-search input { height: 36px; box-sizing: border-box; padding: 0 12px; }
+        .rep-toolbar .pleca-toggle { display: inline-block; width: auto; margin: 0; padding: 6px 14px; border-radius: 999px; font-size: .85em; white-space: nowrap; }
+        .rep-prio { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+        .rep-prio .btn-prioridad { flex: none; min-width: 0; }
+        .rep-lbl { font-size: .8em; font-weight: 600; color: var(--muted); }
+        .rep-prio #prioridad-conteo { margin: 0; font-size: .78em; white-space: nowrap; }
+        .rep-toolbar .btn-excel { width: auto; margin: 0; padding: 6px 14px; border-radius: 999px; font-size: .85em; white-space: nowrap; }
+        @media (max-width: 700px) { .rep-search { flex-basis: 100%; } }
+        /* Formulario de registro compacto */
+        .reg-card { padding: 14px 18px; }
+        .reg-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; border-bottom: 1px solid var(--border-color); margin-bottom: 12px; padding-bottom: 8px; }
+        .reg-head h2 { margin: 0; padding: 0; border: none; font-size: 1.05em; }
+        .reg-head small { color: var(--muted); font-style: italic; font-size: .78em; }
+        .reg-grid { display: grid; grid-template-columns: 110px minmax(200px, 2.2fr) minmax(140px, 1fr) minmax(140px, 1fr) 100px 150px auto; gap: 8px 12px; align-items: end; }
+        .reg-grid .form-group { margin: 0; min-width: 0; }
+        .reg-grid label { margin-bottom: 4px; font-size: .78em; color: var(--muted); font-weight: 600; white-space: nowrap; }
+        .reg-grid input, .reg-grid select { padding: 0 10px; height: 38px; font-size: .92em; box-sizing: border-box; }
+        .reg-grid button { width: auto; height: 38px; padding: 0 18px; white-space: nowrap; }
+        .reg-card #form-diagnostico-container { margin: 10px 0 0; }
+        .reg-card #form-diagnostico-container > label { display: inline-block; margin: 0 8px 0 0; font-size: .78em; color: var(--muted); }
+        .reg-card #form-diagnostico-badge { display: inline-block; padding: 4px 12px !important; border-radius: 999px !important; font-weight: 700; font-size: .82em; text-align: left; }
+        .reg-card #form-diagnostico-badge br { display: none; }
+        .reg-card #form-diagnostico-badge small { display: inline !important; margin: 0 0 0 8px !important; font-weight: 400 !important; }
+        @media (max-width: 1150px) {
+            .reg-grid { grid-template-columns: repeat(6, 1fr); }
+            .reg-suc { grid-column: span 2; } .reg-prod { grid-column: span 4; }
+            .reg-lab { grid-column: span 3; } .reg-prov { grid-column: span 3; }
+            .reg-qty { grid-column: span 2; } .reg-date { grid-column: span 2; } .reg-submit { grid-column: span 2; }
+            .reg-grid button { width: 100%; }
         }
-        .dash-progreso-fill {
-            background-color: var(--secondary-color);
-            height: 100%;
-            width: 0%;
-            transition: width 0.3s;
+        @media (max-width: 600px) {
+            .reg-grid { grid-template-columns: 1fr 1fr; }
+            .reg-suc, .reg-qty, .reg-date { grid-column: span 1; }
+            .reg-prod, .reg-lab, .reg-prov, .reg-submit { grid-column: 1 / -1; }
         }
-
-        .modal {
-            display: none; 
-            position: fixed; 
-            z-index: 1000; 
-            left: 0;
-            top: 0;
-            width: 100%; 
-            height: 100%; 
-            overflow: auto; 
-            background-color: rgba(0,0,0,0.5); 
-            animation: fadeIn 0.3s;
+        /* Tarjeta de riesgo compacta (solo afecta al dashboard de riesgo) */
+        .dash-compact { padding: 12px 16px; }
+        .dash-compact .dash-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+        .dash-compact .dash-head h2 { margin: 0; border: none; padding: 0; font-size: 1.05em; }
+        .dash-compact .dash-toggle { font-size: .82em; display: flex; align-items: center; gap: 6px; cursor: pointer; font-weight: normal; margin: 0; }
+        .dash-compact .dash-sub { color: var(--muted); font-size: .78em; margin: 2px 0 10px; }
+        .dash-compact .dash-fila { display: grid; grid-template-columns: repeat(3, auto) minmax(180px, 1fr); gap: 10px; align-items: stretch; }
+        .dash-compact .stat-box { display: flex; align-items: baseline; gap: 8px; padding: 6px 14px; border: 1px solid var(--border-color); border-bottom: 3px solid var(--border-color); border-radius: 8px; }
+        .dash-compact .stat-box:last-child { border-right: 1px solid var(--border-color); }
+        .dash-compact .stat-box.active { border-bottom-color: var(--primary-color); }
+        .dash-compact .stat-num { font-size: 1.5em; }
+        .dash-compact .stat-label { font-size: .8em; white-space: nowrap; }
+        .dash-compact .dash-avance { display: flex; flex-direction: column; justify-content: center; gap: 4px; min-width: 0; }
+        .dash-compact .dash-avance-top { display: flex; justify-content: space-between; font-size: .78em; color: var(--muted); }
+        .dash-compact .dash-progreso-track { height: 8px; }
+        .dash-compact .dash-breakdown { display: block; margin-top: 8px; color: var(--muted); font-size: .76em; line-height: 1.4; }
+        @media (max-width: 700px) {
+            .dash-compact .dash-fila { grid-template-columns: repeat(3, 1fr); }
+            .dash-compact .stat-box { flex-direction: column; align-items: flex-start; gap: 0; padding: 6px 10px; }
+            .dash-compact .stat-label { white-space: normal; }
+            .dash-compact .dash-avance { grid-column: 1 / -1; }
         }
-
-        .modal-content {
-            background-color: #fff;
-            margin: 10% auto; 
-            padding: 25px;
-            border-radius: 8px;
-            width: 90%;
-            max-width: 550px;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
-            position: relative;
-        }
-
-        .modal-content h2 { margin-bottom: 15px; }
-
-        .close-modal {
-            color: #aaa;
-            position: absolute;
-            top: 15px;
-            right: 20px;
-            font-size: 28px;
-            font-weight: bold;
-            cursor: pointer;
-        }
-
-        .close-modal:hover { color: #333; }
-
-        @keyframes fadeIn {
-            from { opacity: 0; }
-            to { opacity: 1; }
-        }
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background: rgba(20,48,47,.55); animation: fadeIn .2s; }
+        .modal-content { background: #fff; margin: 8vh auto; padding: 28px; border-radius: 12px; width: 92%; max-width: 560px; box-shadow: 0 20px 48px rgba(0,0,0,.28); position: relative; }
+        .modal-content h2 { margin-bottom: 12px; }
+        /* Ventana Top 10: más ancha y alta, sin scroll interno, para ver todo el contenido */
+        #top10-modal .modal-content { margin: 2vh auto; max-width: 960px; width: 96%; padding: 24px 28px; }
+        #top10-modal .table-wrap-top10 { max-height: none; overflow: visible; }
+        #top10-modal table { width: 100%; font-size: 0.95em; }
+        @media (max-width: 600px) { #top10-modal .modal-content { width: 100%; margin: 0; border-radius: 0; min-height: 100%; padding: 18px 14px; } #top10-modal .table-wrap-top10 { overflow: visible; }
+          #top10-modal th, #top10-modal td { padding: 8px 5px; font-size: .8em; white-space: normal; }
+          #top10-modal th:first-child { width: auto !important; }
+          #top10-modal .badge { font-size: .95em; padding: 3px 6px; } }
+        .close-modal { color: #8a9c99; position: absolute; top: 14px; right: 20px; font-size: 28px; line-height: 1; cursor: pointer; }
+        .close-modal:hover { color: var(--ink); }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @media (max-width: 600px) { header { padding: 12px 16px; } .container { padding: 0 12px; } .card { padding: 16px; } }
+        @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
     </style>
 </head>
 <body>
@@ -375,14 +293,23 @@
             <span class="close-modal" onclick="cerrarModal()">&times;</span>
             <h2 id="modal-producto-titulo" style="color: #0056b3; font-size: 1.4em; border-bottom: 2px solid #eef2f7; margin-bottom: 15px; padding-bottom: 5px;">Top 10 Farmacias con Mayor Venta</h2>
             <p id="modal-producto-sub" style="font-style: italic; color: #555; font-size: 0.95em;"></p>
-            <div style="max-height: 350px; overflow-y: auto;">
+            <div class="form-group" id="modal-zona-grupo">
+                <select id="modal-zona" style="display:none;" onchange="renderTop10Modal()"></select>
+                <div id="modal-zona-aviso" style="display:none; margin-top:6px; font-size:0.85em; color:#856404; background:#fff3cd; padding:6px 10px; border-radius:6px;"></div>
+            </div>
+            <div id="modal-zona-resumen" style="display:none; margin-bottom:12px;">
+                <div style="font-size:0.85em; color:#555; margin-bottom:6px;"><strong>Zona de búsqueda</strong> (toca una zona para ver su Top 10):</div>
+                <div id="modal-zona-chips" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+            </div>
+            <div class="table-wrap-top10">
                 <table id="modal-top10-table">
                     <thead>
                         <tr>
                             <th style="width: 20%; text-align: center;">Puesto</th>
                             <th>Sucursal</th>
-                            <th style="text-align: right;">Cantidad Vendida</th>
-                            <th style="text-align: right;">Prom. Venta (3 meses)</th>
+                            <th style="text-align: right;">Cant. Vendida</th>
+                            <th style="text-align: right;">Prom. Venta (3 m)</th>
+                            <th id="modal-th-inv" style="text-align: right;">Inventario</th>
                         </tr>
                     </thead>
                     <tbody></tbody>
@@ -393,7 +320,8 @@
     </div>
 
     <div id="login-container">
-        <h2 style="text-align: center;">Control de Vencidos</h2>
+        <h2>Control de Vencidos</h2>
+        <p class="login-sub">Ingresa con tu usuario para registrar y dar seguimiento a los productos próximos a vencer.</p>
         <div class="form-group">
             <label for="login-user">Usuario:</label>
             <input type="text" id="login-user" placeholder="Ingrese usuario">
@@ -403,39 +331,43 @@
             <input type="password" id="login-pass" placeholder="Ingrese contraseña">
         </div>
         <button onclick="login()">Iniciar Sesión</button>
-        <p id="login-error" style="color: red; text-align: center; margin-top: 10px; font-size: 0.9em;"></p>
+        <p id="login-error"></p>
     </div>
 
     <div id="dashboard">
         <header>
             <div>
-                <h1 style="margin: 0; font-size: 24px;">Sistema de Control de Vencidos</h1>
-                <small>Usuario actual: <span id="current-user-display" style="font-weight: bold;"></span> (<span id="current-role-display"></span>)</small>
+                <h1>Sistema de Control de Vencidos</h1>
+                <small>Usuario actual: <strong id="current-user-display"></strong> (<span id="current-role-display"></span>)</small>
             </div>
-            <div>
-                <button class="btn-secondary" onclick="sincronizarManual()" title="Reemplaza la vista actual con lo que hay guardado en Google Sheets">🔄 Sincronizar</button>
-                <button class="btn-secondary" onclick="cambiarMiContrasena()" title="Cambiar la contraseña de tu propia cuenta">🔑 Cambiar mi Contraseña</button>
+            <div class="header-actions">
+                <button class="btn-secondary" onclick="sincronizarManual()" title="Reemplaza la vista actual con lo que hay guardado en Google Sheets">Sincronizar</button>
+                <button class="btn-secondary" onclick="cambiarMiContrasena()" title="Cambiar la contraseña de tu propia cuenta">Cambiar mi Contraseña</button>
                 <button class="btn-secondary" onclick="logout()">Cerrar Sesión</button>
             </div>
         </header>
 
         <div class="container">
 
-            <div class="card" id="dashboard-riesgo-card">
-                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom: 5px;">
-                    <h2 style="margin:0; border:none; padding:0;">📊 Riesgo de Vencimiento con Venta en Otras FA <span id="dash-fa-activa-badge" style="display:none; font-size:0.6em; background-color:#eef2f7; color:var(--primary-color); padding:3px 8px; border-radius:10px; vertical-align:middle;"></span></h2>
-                    <label style="font-size:0.85em; display:flex; align-items:center; gap:6px; cursor:pointer; font-weight: normal;">
+            <div class="tabs-nav" id="tabs-nav">
+                <button type="button" class="tab-btn active" id="tab-btn-registro" onclick="cambiarTab('tab-registro')">Registro y listado de productos</button>
+                <button type="button" class="tab-btn" id="tab-btn-resumen" onclick="cambiarTab('tab-resumen')" style="display:none;">Resumen por FA</button>
+                <button type="button" class="tab-btn" id="tab-btn-carga" onclick="cambiarTab('tab-carga')" style="display:none;">Carga de archivos</button>
+            </div>
+
+            <div class="card dash-compact" id="dashboard-riesgo-card">
+                <div class="dash-head">
+                    <h2>Riesgo de vencimiento con venta en otras FA <span id="dash-fa-activa-badge" style="display:none; font-size:0.75em; background-color:var(--light-color); color:var(--primary-color); padding:3px 10px; border-radius:999px; font-weight:500; vertical-align:middle;"></span></h2>
+                    <label class="dash-toggle">
                         <input type="checkbox" id="dash-toggle-filtro" onchange="toggleFiltroRiesgoOtraFA()">
                         Mostrar solo estos en la tabla
                     </label>
                 </div>
-                <p style="color:#666; font-size:0.85em; margin: 0 0 15px 0;">
-                    Productos próximos a vencer que <strong>no tienen venta en su propia FA</strong> pero <strong>sí se venden en otras farmacias</strong>: son candidatos a traslado/redistribución antes de perderse.
-                </p>
-                <div class="stats-grid">
+                <p class="dash-sub">Por vencer <strong>sin venta en su propia FA</strong> pero <strong>con venta en otras</strong>: candidatos a traslado antes de perderse.</p>
+                <div class="dash-fila">
                     <div class="stat-box stat-total" onclick="filtrarDashboardRiesgo('total')" title="Ver todos los que están en riesgo con venta en otra FA">
                         <span class="stat-num" id="dash-total-riesgo">0</span>
-                        <span class="stat-label">Total en Riesgo</span>
+                        <span class="stat-label">Total en riesgo</span>
                     </div>
                     <div class="stat-box stat-pendiente" onclick="filtrarDashboardRiesgo('pendiente')" title="Ver solo los pendientes de gestionar">
                         <span class="stat-num" id="dash-pendientes">0</span>
@@ -445,38 +377,31 @@
                         <span class="stat-num" id="dash-trabajados">0</span>
                         <span class="stat-label">✅ Trabajados</span>
                     </div>
-                </div>
-                <div style="margin-top:15px;">
-                    <div style="display:flex; justify-content:space-between; font-size:0.8em; color:#666; margin-bottom:4px;">
-                        <span>Avance de gestión</span>
-                        <span id="dash-progreso-pct">0%</span>
+                    <div class="dash-avance">
+                        <div class="dash-avance-top"><span>Avance de gestión</span><strong id="dash-progreso-pct">0%</strong></div>
+                        <div class="dash-progreso-track"><div id="dash-progreso-bar" class="dash-progreso-fill"></div></div>
                     </div>
-                    <div class="dash-progreso-track">
-                        <div id="dash-progreso-bar" class="dash-progreso-fill"></div>
-                    </div>
-                    <small id="dash-breakdown" style="color:#666; display:block; margin-top:6px;"></small>
                 </div>
+                <small id="dash-breakdown" class="dash-breakdown"></small>
             </div>
 
-            <div class="tabs-nav" id="tabs-nav">
-                <button type="button" class="tab-btn active" id="tab-btn-registro" onclick="cambiarTab('tab-registro')">📋 Registro y Listado de Productos</button>
-                <button type="button" class="tab-btn" id="tab-btn-carga" onclick="cambiarTab('tab-carga')" style="display:none;">📁 Carga de Archivos</button>
-                <button type="button" class="tab-btn" id="tab-btn-resumen" onclick="cambiarTab('tab-resumen')" style="display:none;">🏢 Resumen por FA</button>
-            </div>
 
             <div id="tab-registro" class="tab-content active">
 
-                <div class="card">
-                    <h2>Registrar Producto</h2>
+                <div class="card reg-card">
+                    <div class="reg-head">
+                        <h2>Registrar Producto</h2>
+                        <small id="total-products-msg"></small>
+                    </div>
                     <form id="vencidos-form" onsubmit="guardarProducto(event)">
-                        <div class="form-grid-responsive">
-                            <div class="form-group">
-                                <label for="prod-sucursal">Sucursal:</label>
-                                <input type="text" id="prod-sucursal" list="sucursales-list" required placeholder="Escriba para buscar sucursal (FA01 - FA118)...">
+                        <div class="reg-grid">
+                            <div class="form-group reg-suc">
+                                <label for="prod-sucursal">Sucursal</label>
+                                <input type="text" id="prod-sucursal" list="sucursales-list" required placeholder="FA01…">
                                 <datalist id="sucursales-list"></datalist>
                             </div>
-                            <div class="form-group">
-                                <label for="prod-name">Producto:</label>
+                            <div class="form-group reg-prod">
+                                <label for="prod-name">Producto</label>
                                 <div style="position:relative;" id="autocomplete-wrapper">
                                     <input type="text" id="prod-name" required autocomplete="off"
                                         placeholder="Escriba para buscar producto..."
@@ -493,84 +418,94 @@
                                         font-size:0.93em;">
                                     </div>
                                 </div>
-                                <small id="total-products-msg" style="color: #666; font-style: italic; display:block; margin-top: 3px;"></small>
                             </div>
-                            <div class="form-group">
-                                <label for="prod-lab">Laboratorio (Automático):</label>
-                                <input type="text" id="prod-lab" readonly placeholder="Se asigna automáticamente al elegir el producto" style="background-color: #e9ecef; font-weight: bold;">
+                            <div class="form-group reg-lab">
+                                <label for="prod-lab">Laboratorio (automático)</label>
+                                <input type="text" id="prod-lab" readonly placeholder="Automático" style="background-color: #e9ecef; font-weight: bold;">
                             </div>
-                            <div class="form-group">
-                                <label for="prod-prov">Proveedor (Viñeta):</label>
+                            <div class="form-group reg-prov">
+                                <label for="prod-prov">Proveedor (viñeta)</label>
                                 <select id="prod-prov" onchange="calcularDiagnosticoEnFormulario()">
                                 </select>
                             </div>
-                            <div class="form-group">
-                                <label for="prod-qty">Cantidad Vencida / Próxima a Vencer:</label>
+                            <div class="form-group reg-qty">
+                                <label for="prod-qty" title="Cantidad vencida o próxima a vencer">Cantidad</label>
                                 <input type="number" id="prod-qty" min="1" required placeholder="0">
                             </div>
-                            <div class="form-group">
-                                <label for="prod-date">Fecha de Vencimiento:</label>
-                                <input type="date" id="prod-date" required>
+                            <div class="form-group reg-date">
+                                <label for="prod-date">Vencimiento</label>
+                                <input type="date" id="prod-date" required min="2026-01-01" max="9999-12-31" title="Solo fechas válidas a partir del 01/01/2026">
+                            </div>
+                            <div class="form-group reg-submit">
+                                <label aria-hidden="true">&nbsp;</label>
+                                <button type="submit" class="btn-success">Agregar al reporte</button>
                             </div>
                         </div>
-                        <div class="form-group" id="form-diagnostico-container" style="display: none; margin-top: 10px;">
-                            <label>Diagnóstico por Viñeta:</label>
-                            <div id="form-diagnostico-badge" style="padding: 10px; border-radius: 4px; font-weight: bold; text-align: center;"></div>
+                        <div class="form-group" id="form-diagnostico-container" style="display: none;">
+                            <label>Diagnóstico por viñeta:</label>
+                            <div id="form-diagnostico-badge"></div>
                         </div>
-                        <button type="submit" class="btn-success">Agregar al Reporte</button>
                     </form>
                 </div>
 
                 <div>
-                    <div id="admin-export-section" style="display: none;">
-                        <button onclick="exportarAReporteExcelAvanzado()" class="btn-excel">📊 Exportar Plan Comercial con Filas Agrupadas (.xls)</button>
-                    </div>
-
                     <div class="card">
-                        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--light-color); padding-bottom: 10px; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 8px; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
                             <div>
                                 <h2 id="reporte-titulo" style="margin: 0; border: none; padding: 0;">Reporte de Vencidos</h2>
+                                <span id="filtro-resumen-badge" style="display:none; font-size:0.8em; color: var(--primary-color); cursor:pointer; margin-left:10px;" onclick="quitarFiltroResumen()" title="Quitar este filtro"></span>
                                 <span id="dash-filtro-activo-badge" style="display:none; font-size:0.8em; color: var(--primary-color); cursor:pointer;" onclick="quitarFiltroDashboardRiesgo()">
                                     🔎 Filtro de riesgo activo — <span style="text-decoration:underline;">quitar</span>
                                 </span>
                             </div>
                             <div>
-                                <span class="badge badge-date">📅 Fecha de Hoy: <strong id="fecha-actual-header"></strong></span>
+                                <span class="badge badge-date">Fecha de hoy: <strong id="fecha-actual-header"></strong></span>
                             </div>
                         </div>
 
-                        <button type="button" id="btn-recuperables-salientes" class="pleca-toggle" onclick="toggleRecuperablesSalientes()" title="Muestra productos Recuperables cuyo vencimiento cae dentro de la ventana de anticipación definida por su política (ej: si la política dice '2 meses', se activa desde 2 meses antes de vencer)">
-                            🟢 Recuperables Salientes
-                        </button>
-
-                        <div class="form-group" style="margin-bottom: 15px;">
-                            <label for="buscador-producto" style="font-size: 0.9em;">🔍 Buscar producto:</label>
-                            <input type="text" id="buscador-producto" oninput="actualizarTablaReporte()" placeholder="Escriba el nombre del producto para filtrar los registros..." style="width:100%; box-sizing:border-box;">
+                        <div class="rep-toolbar">
+                            <div class="rep-search">
+                                <input type="text" id="buscador-producto" oninput="actualizarTablaReporte()" aria-label="Buscar producto" placeholder="🔍 Buscar producto…">
+                            </div>
+                            <button type="button" id="btn-recuperables-salientes" class="pleca-toggle" onclick="toggleRecuperablesSalientes()" title="Muestra productos Recuperables que están en el mes límite para enviarse según su política (ej: política de 5 meses = se envían cuando faltan 5 meses para vencer). Los que ya tienen menos meses que el plazo ya no se pueden enviar y se excluyen.">
+                                🟢 Recuperables Salientes
+                            </button>
+                            <div class="rep-prio">
+                                <span class="rep-lbl">🎯 Prioridad irrecuperables:</span>
+                                <button type="button" id="btn-prioridad-alta" class="pleca-toggle btn-prioridad alta" onclick="toggleFiltroPrioridad('Alta')" title="La venta en su propia sucursal no llega al 400% de la cantidad que se vence (ej. vence 1 y vende 3 o menos): se pierde si no se actúa.">🔴 Alta</button>
+                                <button type="button" id="btn-prioridad-baja" class="pleca-toggle btn-prioridad baja" onclick="toggleFiltroPrioridad('Baja')" title="La venta en su propia sucursal llega al 400% o más de la cantidad que se está venciendo (ej. vence 1 y vende 4).">🟢 Baja</button>
+                                <span id="prioridad-conteo"></span>
+                            </div>
+                            <div id="admin-export-section" style="display: none;">
+                                <button type="button" onclick="exportarAReporteExcelAvanzado()" class="btn-excel" title="Exportar Plan Comercial con filas agrupadas (.xls)">📥 Exportar Plan Comercial (.xls)</button>
+                            </div>
                         </div>
+                        <div id="aviso-recuperables-fuera-plazo" style="display:none; margin-top:8px; padding:8px 12px; background:#fff3cd; color:#856404; border:1px solid #ffe69c; border-radius:6px; font-size:0.88em;"></div>
 
                         <div id="admin-filters-container" style="display: none;">
-                            <div class="filter-box">
+                            <div class="filter-box" style="position: relative;">
+                                <button type="button" class="btn-borrador" onclick="limpiarTodosLosFiltros()" title="Quitar todos los filtros" aria-label="Quitar todos los filtros">🧹</button>
                                 <div class="form-group" style="margin-bottom: 0;">
                                     <label for="filter-sucursal" style="font-size: 0.9em;">Sucursal:</label>
-                                    <select id="filter-sucursal" onchange="actualizarTablaReporte()">
+                                    <select id="filter-sucursal" onchange="soltarFiltroResumen(); actualizarTablaReporte(true)">
                                         <option value="">-- Todas --</option>
                                     </select>
                                 </div>
                                 <div class="form-group" style="margin-bottom: 0;">
                                     <label for="filter-mes-venc" style="font-size: 0.9em;">Mes Venc.:</label>
-                                    <select id="filter-mes-venc" onchange="actualizarTablaReporte()">
+                                    <select id="filter-mes-venc" onchange="soltarFiltroResumen(); actualizarTablaReporte(true)">
                                         <option value="">-- Todos --</option>
                                     </select>
                                 </div>
                                 <div class="form-group" style="margin-bottom: 0;">
                                     <label for="filter-mes-registro" style="font-size: 0.9em;">Mes Reg.:</label>
-                                    <select id="filter-mes-registro" onchange="actualizarTablaReporte()">
+                                    <select id="filter-mes-registro" onchange="actualizarTablaReporte(true)">
                                         <option value="">-- Todos --</option>
                                     </select>
                                 </div>
                                 <div class="form-group" style="margin-bottom: 0;">
                                     <label for="filter-recuperacion" style="font-size: 0.9em;">Política:</label>
-                                    <select id="filter-recuperacion" onchange="actualizarTablaReporte()">
+                                    <select id="filter-recuperacion" onchange="actualizarTablaReporte(true)">
                                         <option value="">-- Todos --</option>
                                         <option value="Recuperable">Recuperable</option>
                                         <option value="Irrecuperable">Irrecuperable</option>
@@ -578,7 +513,7 @@
                                 </div>
                                 <div class="form-group" style="margin-bottom: 0;">
                                     <label for="filter-estado-gestion" style="font-size: 0.9em;">Estado Gestión:</label>
-                                    <select id="filter-estado-gestion" onchange="actualizarTablaReporte()">
+                                    <select id="filter-estado-gestion" onchange="actualizarTablaReporte(true)">
                                         <option value="">-- Todos --</option>
                                         <option value="Pendiente">Pendiente</option>
                                         <option value="Traslado a otra FA">Traslado a otra FA</option>
@@ -586,6 +521,13 @@
                                         <option value="Venta en sucursal">Venta en sucursal</option>
                                         <option value="Salida irrecuperable">Salida irrecuperable</option>
                                         <option value="Impulsado">Impulsado</option>
+                                        <option value="Cobrado a empleado">Cobrado a empleado</option>
+                                    </select>
+                                </div>
+                                <div class="form-group" style="margin-bottom: 0;">
+                                    <label for="filter-usuario" style="font-size: 0.9em;">Registrado Por:</label>
+                                    <select id="filter-usuario" onchange="actualizarTablaReporte(true)">
+                                        <option value="">-- Todos --</option>
                                     </select>
                                 </div>
                             </div>
@@ -604,10 +546,11 @@
                                         <th>Cant. Vencida</th>
                                         <th>Estado Política</th>
                                         <th>Venta Sucursal</th>
+                                        <th>Prioridad</th>
                                         <th>Estado Gestión (Interactiva)</th>
                                         <th>Mes Venc.</th>
                                         <th>Año Venc.</th>
-                                        <th>Fecha Venc.</th>
+                                        <th>Mes Registro</th>
                                         <th>Registrado Por</th>
                                         <th>Registrado El</th>
                                         <th id="th-acciones-reporte" style="display: none;">Acciones</th>
@@ -623,17 +566,20 @@
 
             <div id="tab-carga" class="tab-content">
                     <div id="admin-panel" class="card">
-                        <h2>Cargar Políticas de Vencidos (.xlsx)</h2>
-                        <div style="background-color: #fff8e1; padding: 12px; border-radius: 6px; margin-bottom: 20px; border: 1px dashed #ffb300;">
+<div class="upload-row">
+                        <section class="upload-col">
+<h2>Cargar Políticas de Vencidos (.xlsx)</h2>
+                        <div class="upload-box">
                             <label style="font-size:0.85em; font-weight: bold; color:#b78103;">Subir archivo con columnas: <strong>Proveedor</strong>, <strong>Laboratorio</strong> y Observaciones</label>
                             <input type="file" id="politicas-file-input" accept=".xlsx, .xls" style="padding:5px; font-size:0.9em; background: white; border: 1px solid #bdc3c7; width:100%; border-radius:4px; margin-top:5px;">
                             <small id="politicas-status-msg" style="color: #e65100; font-weight: bold; display:block; margin-top: 5px;"></small>
                         </div>
 
-                        <div id="carga-masiva-productos-container">
+                        </section>
+<div id="carga-masiva-productos-container" class="upload-col">
                             <h2>Carga Masiva Proximos a V (.xlsx)</h2>
-                            <div style="background-color: #f0f9eb; padding: 12px; border-radius: 6px; margin-bottom: 20px; border: 1px dashed #67c23a;">
-                                <button type="button" class="btn-download-masivo" onclick="exportarFormatoCargaMasiva()">📥 Descargar Plantilla / Datos (.xlsx)</button>
+                            <div class="upload-box">
+                                <button type="button" class="btn-download-masivo" onclick="exportarFormatoCargaMasiva()">Descargar plantilla / Datos (.xlsx)</button>
                                 <input type="file" id="productos-masivo-file-input" accept=".xlsx, .xls" style="padding:5px; font-size:0.9em; background: white; border: 1px solid #bdc3c7; width:100%; border-radius:4px; margin-top:5px;">
                                 <small id="productos-masivo-status" style="color: #67c23a; font-weight: bold; display:block; margin-top: 5px;"></small>
                                 <small id="carga-masiva-aviso-admin" style="display:none; color:#b78103; font-weight:bold; margin-top:5px;">
@@ -642,25 +588,22 @@
                             </div>
                         </div>
 
-                        <h2>Carga Masiva de Reporte Ventas (.xlsx)</h2>
-                        <div style="background-color: #eaf2f8; padding: 12px; border-radius: 6px; margin-bottom: 20px; border: 1px dashed #2980b9;">
+                        <section class="upload-col">
+<h2>Carga Masiva de Reporte Ventas (.xlsx)</h2>
+                        <div class="upload-box">
                             <input type="file" id="ventas-file-input" accept=".xlsx, .xls" style="padding:5px; font-size:0.9em; background: white; border: 1px solid #bdc3c7; width:100%; border-radius:4px;">
                             <small id="ventas-status-msg" style="color: #27ae60; font-weight: bold; display:block; margin-top: 5px;"></small>
                         </div>
 
-                        <h2>Copia de Seguridad (Backup)</h2>
-                        <div style="background-color: #f8f0fc; padding: 12px; border-radius: 6px; margin-bottom: 20px; border: 1px dashed #b8860b;">
-                            <button onclick="generarBackupSistema()" class="btn-backup">🔒 Generar Backup del Sistema (.json)</button>
-                            <hr style="border: 0; border-top: 1px solid #dee2e6; margin: 10px 0;">
-                            <label for="backup-file-input" style="font-size:0.85em; font-weight: bold; color: #7030a0;">Restaurar desde un Backup (.json):</label>
-                            <input type="file" id="backup-file-input" accept=".json" style="padding:5px; font-size:0.9em; background: white;">
-                        </div>
-
-                        <h2>Cargar Catálogo Oficial (.xlsx)</h2>
-                        <div style="background-color: #f1f3f5; padding: 12px; border-radius: 6px; margin-bottom: 20px; border: 1px dashed #ced4da;">
+                        </section>
+<section class="upload-col">
+<h2>Carga Productos FA (.xlsx)</h2>
+                        <div class="upload-box">
                             <label style="font-size:0.85em; font-weight: bold; color:#555;">Subir Productos FA.xlsx con columnas Nombre y Laboratorio:</label>
                             <input type="file" id="excel-file-input" accept=".xlsx, .xls" style="padding:5px; font-size:0.9em; margin-top:5px;">
                         </div>
+</section>
+</div>
 
                         <h2>Gestión de Usuarios</h2>
                         <form id="user-form" onsubmit="crearUsuario(event)">
@@ -714,8 +657,15 @@
             </div>
 
             <div id="tab-resumen" class="tab-content">
+                <div class="hojas-nav" id="resumen-hojas" role="tablist" aria-label="Hojas del resumen">
+                    <button type="button" class="hoja-btn" data-hoja="fa" role="tab" onclick="cambiarHojaResumen('fa')">Resumen por FA</button>
+                    <button type="button" class="hoja-btn" data-hoja="meses" role="tab" onclick="cambiarHojaResumen('meses')">Vencimientos por mes</button>
+                    <button type="button" class="hoja-btn" data-hoja="traslados" role="tab" onclick="cambiarHojaResumen('traslados')">Productos trasladados</button>
+                    <button type="button" class="hoja-btn" data-hoja="usuarios" role="tab" onclick="cambiarHojaResumen('usuarios')">Registros por usuario</button>
+                    <button type="button" class="hoja-btn" data-hoja="laboratorio" role="tab" onclick="cambiarHojaResumen('laboratorio')">Laboratorios</button>
+                </div>
                 <div class="card" id="dashboard-resumen-fa-card">
-                    <h2 style="margin:0 0 5px 0;">🏢 Resumen por FA (todas las sucursales)</h2>
+                    <h2 style="margin:0 0 5px 0;">Resumen por FA (todas las sucursales)</h2>
                     <p style="color:#666; font-size:0.85em; margin: 0 0 15px 0;">
                         Desglose de productos en riesgo con venta en otras FA, por sucursal de origen, con detalle de cuántas gestiones se han realizado y de qué tipo. Respeta los filtros de Mes Venc., Mes Reg., Política y Estado Gestión (no el de Sucursal, para poder comparar todas). Clic en una fila para filtrar esa FA en el reporte.
                     </p>
@@ -731,6 +681,7 @@
                                     <th style="padding:8px; text-align:right;">🛒 Venta Suc.</th>
                                     <th style="padding:8px; text-align:right;">❌ Irrecuperable</th>
                                     <th style="padding:8px; text-align:right;">🚀 Impulsado</th>
+                                    <th style="padding:8px; text-align:right;">💵 Cobrado Emp.</th>
                                     <th style="padding:8px; text-align:right;">✅ Total Gestionado</th>
                                     <th style="padding:8px;">Avance</th>
                                 </tr>
@@ -739,6 +690,121 @@
                         </table>
                     </div>
                 </div>
+
+                <div class="card" id="dashboard-resumen-meses-card">
+                    <h2 style="margin:0 0 5px 0;">Vencimientos por mes y sucursal</h2>
+                    <p style="color:#666; font-size:0.85em; margin: 0 0 15px 0;">
+                        Lo que vence cada mes, por sucursal, en cantidad o en costo (cantidad × costo unitario del reporte de ventas). Haz clic en una cifra para ver esos registros en el reporte. Respeta los filtros de Mes Reg., Política, Estado Gestión y Registrado Por.
+                    </p>
+                    <div class="rm-barra">
+                        <div class="seg" role="group" aria-label="Ver en">
+                            <button type="button" id="seg-meses-cantidad" class="activo" onclick="cambiarModoResumenMeses('cantidad')">Cantidad</button>
+                            <button type="button" id="seg-meses-costo" onclick="cambiarModoResumenMeses('costo')">Costo (L)</button>
+                        </div>
+                        <div class="rm-filtros" role="group" aria-label="Filtrar por política">
+                            <button type="button" id="btn-rm-recuperable" class="pleca-toggle btn-prioridad baja" onclick="filtrarResumenMesesPolitica('Recuperable')" title="Mostrar solo productos Recuperables en esta tabla (clic otra vez para quitar)">🟢 Recuperable</button>
+                            <button type="button" id="btn-rm-irrecuperable" class="pleca-toggle btn-prioridad alta" onclick="filtrarResumenMesesPolitica('Irrecuperable')" title="Mostrar solo productos Irrecuperables en esta tabla (clic otra vez para quitar)">🔴 Irrecuperable</button>
+                        </div>
+                    </div>
+                    <p id="resumen-meses-aviso" style="color:#b45309; font-size:0.85em; margin: 0 0 10px 0;"></p>
+                    <div style="overflow-x:auto;">
+                        <table id="tabla-resumen-meses">
+                            <thead id="tabla-resumen-meses-head"></thead>
+                            <tbody id="tabla-resumen-meses-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card" id="dashboard-traslados-card">
+                    <h2 style="margin:0 0 5px 0;">Productos trasladados a otra FA (vencimiento evitado en la sucursal)</h2>
+                    <p style="color:#666; font-size:0.85em; margin: 0 0 15px 0;">
+                        Cada traslado guarda la FA destino, la cantidad movida, la fecha y quién lo gestionó. El costo evitado es cantidad trasladada × costo unitario del reporte de ventas. Respeta los filtros de Mes Venc., Mes Reg., Política y Registrado Por.
+                    </p>
+                    <div class="stats-grid" style="margin-bottom:12px;">
+                        <div class="stat-box stat-total" style="cursor:default;"><span class="stat-num" id="tr-kpi-reg">0</span><span class="stat-label">Registros trasladados</span></div>
+                        <div class="stat-box stat-pendiente" style="cursor:default;"><span class="stat-num" id="tr-kpi-uni">0</span><span class="stat-label">Unidades trasladadas</span></div>
+                        <div class="stat-box stat-trabajado" style="cursor:default;"><span class="stat-num" id="tr-kpi-costo">L 0.00</span><span class="stat-label">Costo evitado</span></div>
+                    </div>
+                    <p id="traslados-por-fa" style="font-size:0.85em; color:var(--muted); margin: 0 0 12px 0;"></p>
+                    <div class="filter-box" id="traslados-filtros" style="grid-template-columns: 1fr 1fr auto; align-items:end;">
+                        <div class="form-group" id="traslados-filtro-sucursal-wrap" style="margin-bottom:0; display:none;">
+                            <label for="traslados-filtro-sucursal" style="font-size:0.9em;">Sucursal (FA origen):</label>
+                            <select id="traslados-filtro-sucursal" onchange="actualizarTablaTraslados()"><option value="">-- Todas --</option></select>
+                        </div>
+                        <div class="form-group" style="margin-bottom:0;">
+                            <label for="traslados-filtro-usuario" style="font-size:0.9em;">Gestionado por:</label>
+                            <select id="traslados-filtro-usuario" onchange="actualizarTablaTraslados()"><option value="">-- Todos --</option></select>
+                        </div>
+                        <div class="form-group" style="margin-bottom:0;">
+                            <label for="traslados-filtro-texto" style="font-size:0.9em;">Buscar producto o FA destino:</label>
+                            <input type="text" id="traslados-filtro-texto" placeholder="Escribe para filtrar" oninput="actualizarTablaTraslados()">
+                        </div>
+                        <button type="button" class="btn-secondary" id="btn-mis-traslados" onclick="alternarMisTraslados()" style="white-space:nowrap;">Solo mis traslados</button>
+                    </div>
+                    <div style="overflow:auto; max-height:460px;">
+                        <table id="tabla-traslados">
+                            <thead>
+                                <tr>
+                                    <th>FA origen</th>
+                                    <th>Producto</th>
+                                    <th style="text-align:right;">Registrado</th>
+                                    <th style="text-align:right;">Trasladado</th>
+                                    <th>FA destino</th>
+                                    <th>Fecha traslado</th>
+                                    <th>Gestionado por</th>
+                                    <th style="text-align:right;">Costo evitado</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-traslados-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card" id="dashboard-registros-usuario-card" style="display:none;">
+                    <h2 style="margin:0 0 5px 0;">Registros por usuario</h2>
+                    <p style="color:#666; font-size:0.85em; margin: 0 0 15px 0;">
+                        Cantidad de productos registrados por cada usuario (y unidades), con cuántos siguen pendientes y cuántos ya tienen gestión. Respeta los filtros del reporte.
+                    </p>
+                    <div style="overflow:auto; max-height:460px;">
+                        <table id="tabla-registros-usuario">
+                            <thead>
+                                <tr>
+                                    <th>Usuario</th>
+                                    <th>FA</th>
+                                    <th style="text-align:right;">Registros</th>
+                                    <th style="text-align:right;">Unidades</th>
+                                    <th style="text-align:right;">Pendientes</th>
+                                    <th style="text-align:right;">Gestionados</th>
+                                    <th style="text-align:right;">% del total</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-registros-usuario-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <section class="an-card" id="dashboard-proveedor-card" style="display:none;">
+                        <div class="an-head">
+                            <h3>Laboratorio: dónde se pierde más</h3>
+                            <p>Suma de todos los registros irrecuperables de cada laboratorio, de mayor a menor costo. Es lo que se va a pérdida para la empresa.</p>
+                        </div>
+                        <div class="an-filtro" id="lab-filtro-wrap" style="display:none;">
+                            <label for="lab-filtro-sucursal">Sucursal</label>
+                            <select id="lab-filtro-sucursal" onchange="actualizarAnalisisAdmin()"><option value="">Todas las sucursales</option></select>
+                        </div>
+                        <div class="an-scroll">
+                            <table id="tabla-proveedor" class="an-table">
+                                <thead><tr>
+                                    <th>Laboratorio</th>
+                                    <th class="num">Registros</th>
+                                    <th class="num">Unidades</th>
+                                    <th class="num">Costo</th>
+                                    <th class="num">Pendientes</th>
+                                </tr></thead>
+                                <tbody id="tabla-proveedor-body"></tbody>
+                            </table>
+                        </div>
+                    </section>
             </div>
 
         </div>
@@ -746,7 +812,7 @@
 
     <script>
         // URL ACTUALIZADA
-        const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzZW74PJecKnMysRlIDjLidwD-0J-5GOCnGiUpWC4I6bS-OqKS32uaBWR9TcST2gYbi/exec";
+        const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyFYrGlGmsE3OYYnOkoe9HYwT4zo1ouiTg2KIKDI5fHryi9w9A9H2dKO0wOdjkkUIDz/exec";
 
         let listadoProductos = [];
         let mapaProductosLaboratorios = {}; 
@@ -759,6 +825,18 @@
         let filtroSoloRiesgoOtraFA = false;
         let filtroGestionAgrupadoRiesgo = ''; // '' | 'pendiente' | 'trabajado'
         let filtroRecuperablesSalientes = false; // true = solo Recuperables dentro de la ventana de meses de su política
+        let filtroPrioridadActivo = ''; // '' | 'Alta' | 'Baja'
+
+        // ── PRIORIZACIÓN DE IRRECUPERABLES A TRABAJAR ──
+        // Solo hay dos niveles: Alta y Baja.
+        // Se compara la venta del producto en SU PROPIA sucursal (reporte de
+        // ventas, ~3 meses) contra la cantidad que se está venciendo:
+        //   Baja: la venta llega al 400% (4×) de la cantidad a vencer o más.
+        //   Alta: todo lo demás (incluye sin venta).
+        // Ej: vence 1 → vende 4 o más = Baja; vende 3 o menos = Alta.
+        //     vence 4 → vende 16 o más = Baja; vende 15 o menos = Alta.
+        // Factor 4 = 400%. Se puede ajustar aquí si cambia el criterio.
+        const PRIORIDAD_FACTOR_VENTA_VS_VENCIMIENTO = 4;
 
         // ── MÓDULO DE INDEXEDDB PARA CACHÉ MASIVA DE VENTAS (+240k registros) ──
         const DB_NAME = "ControlVencidosDB";
@@ -835,8 +913,13 @@
             "Inpomo", "Inv&ProdVarios", "Karnel", "Lagomac", "Lancasco", "LeClinique",
             "Leterago", "Medilab", "Medwell", "Mefasa", "MSN",
             "NutriTech", "Pharmaetica", "Pisa", "Proconsumo", "Proconsumo VE",
-            "Siman", "Unipharm"
+            "Siman", "Siman viñeta (Rojo)", "Siman viñeta (Blanco, Naranja)", "Unipharm"
         ];
+
+        // Viñetas que, sin importar la política Viñeta+Laboratorio cargada ni
+        // el laboratorio del producto, SIEMPRE se consideran Irrecuperables
+        // (no tienen ninguna ruta de recuperación posible).
+        const listaVinetasSiempreIrrecuperables = ["Siman viñeta (Rojo)"];
 
         // Laboratorios que, aunque no tengan una viñeta propia en listaVinetasFijas,
         // se manejan comercialmente bajo la viñeta "Leterago". Cuando el Laboratorio
@@ -875,7 +958,8 @@
             { valor: "Enviado a FA Bodega", icono: "📦", color: "#cce5ff" },
             { valor: "Venta en sucursal", icono: "🛒", color: "#d4edda" },
             { valor: "Salida irrecuperable", icono: "❌", color: "#f8d7da" },
-            { valor: "Impulsado", icono: "🚀", color: "#e2d0f8" }
+            { valor: "Impulsado", icono: "🚀", color: "#e2d0f8" },
+            { valor: "Cobrado a empleado", icono: "💵", color: "#ffe5d0" }
         ];
 
         function infoEstadoGestion(estado) {
@@ -1113,6 +1197,13 @@
         function evaluarEstadoRecuperacion(proveedor, laboratorio) {
             proveedor = proveedor != null ? String(proveedor) : "";
             laboratorio = laboratorio != null ? String(laboratorio) : "";
+
+            // Regla dura: estas viñetas son irrecuperables siempre, sin
+            // importar si hay o no política Viñeta+Laboratorio cargada.
+            if (listaVinetasSiempreIrrecuperables.some(v => v.toLowerCase() === proveedor.toLowerCase())) {
+                return "Irrecuperable";
+            }
+
             if (!proveedor || proveedor === "" || proveedor === "Sin Politica") {
                 return "Irrecuperable";
             }
@@ -1126,9 +1217,76 @@
             return listaVinetasFijas.includes(proveedor) ? "Recuperable" : "Irrecuperable";
         }
 
+        // Venta del producto en SU PROPIA sucursal, según el reporte masivo
+        // de ventas cargado (mapaTop10Ventas). 0 si nunca se vendió ahí o si
+        // no hay datos de ventas cargados.
+        function obtenerVentaEnSucursal(item) {
+            const registros = mapaTop10Ventas[item.producto];
+            if (!registros || !registros.length) return 0;
+            const recordSuc = registros.find(f => String(f.sucursal).toUpperCase() === String(item.sucursal || '').toUpperCase());
+            return recordSuc ? (Number(recordSuc.quantity) || 0) : 0;
+        }
+
+        // Días de calendario que faltan para la fecha de vencimiento (string
+        // 'yyyy-mm-dd'). Negativo si ya venció. null si la fecha no es
+        // interpretable.
+        function diasHastaVencimiento(fechaVencStr) {
+            if (!fechaVencStr) return null;
+            const partes = String(fechaVencStr).trim().split('-');
+            if (partes.length !== 3) return null;
+            const anio = parseInt(partes[0]), mes = parseInt(partes[1]), dia = parseInt(partes[2]);
+            if (isNaN(anio) || isNaN(mes) || isNaN(dia)) return null;
+            const fechaVenc = new Date(anio, mes - 1, dia);
+            if (isNaN(fechaVenc)) return null;
+            const hoy = new Date();
+            hoy.setHours(0, 0, 0, 0);
+            fechaVenc.setHours(0, 0, 0, 0);
+            return Math.round((fechaVenc - hoy) / (1000 * 60 * 60 * 24));
+        }
+
+        // Prioridad de trabajo (Alta/Baja) de un registro IRRECUPERABLE:
+        // compara cuánto se vende ese producto en su propia sucursal (~3
+        // meses, según el reporte de ventas cargado) frente a la cantidad que
+        // se está venciendo. Solo aplica a Irrecuperables: los Recuperables ya
+        // tienen su propia ruta de traslado/recuperación vía política y
+        // devuelven null (no se priorizan con este criterio).
+        //   Baja: la venta es al menos 400% (4×) la cantidad a vencer.
+        //   Alta: la venta no llega a ese 400% (incluye sin venta).
+        // La fecha de vencimiento no modifica la prioridad.
+        function calcularPrioridadTrabajo(item, ventaEnSucursal) {
+            const estadoRec = evaluarEstadoRecuperacion(item.proveedor || '', item.laboratorio || '');
+            if (estadoRec !== 'Irrecuperable') return null;
+
+            const venta = Number(ventaEnSucursal) || 0;
+            const cantidadVencida = Number(item.cantidad) || 0;
+
+            if (cantidadVencida <= 0 || venta < cantidadVencida * PRIORIDAD_FACTOR_VENTA_VS_VENCIMIENTO) {
+                return 'Alta';
+            }
+            return 'Baja';
+        }
+
+        function infoPrioridad(prioridad) {
+            switch (prioridad) {
+                case 'Alta': return { icono: '🔴', clase: 'badge-prioridad-alta' };
+                case 'Baja': return { icono: '🟢', clase: 'badge-prioridad-baja' };
+                default: return { icono: '➖', clase: 'badge-prioridad-na' };
+            }
+        }
+
+        function toggleFiltroPrioridad(nivel) {
+            filtroPrioridadActivo = (filtroPrioridadActivo === nivel) ? '' : nivel;
+            ['alta', 'baja'].forEach(n => {
+                const btn = document.getElementById('btn-prioridad-' + n);
+                if (btn) btn.classList.toggle('activo', filtroPrioridadActivo.toLowerCase() === n);
+            });
+            actualizarTablaReporte();
+        }
+
         function obtenerPolitica(proveedor, laboratorio) {
             proveedor = proveedor != null ? String(proveedor) : "";
             laboratorio = laboratorio != null ? String(laboratorio) : "";
+            if (listaVinetasSiempreIrrecuperables.some(v => v.toLowerCase() === proveedor.toLowerCase())) return null;
             if (!proveedor || !laboratorio || Object.keys(maestroPoliticas).length === 0) return null;
             let clave = proveedor.toLowerCase() + "||" + laboratorio.toLowerCase();
             return maestroPoliticas[clave] || null;
@@ -1185,13 +1343,19 @@
 
         // Fuente única de verdad: qué registros puede ver el usuario actual
         // antes de aplicar los filtros de la UI (sucursal/mes/etc).
-        // SuperAdmin: todo. Admin y User: solo los de su FA asignada.
+        // SuperAdmin: todo. Admin: los de su FA asignada. User: solo los de su FA que él mismo registró.
         function obtenerVencidosVisibles() {
             if (!usuarioActual || esSuperUsuario(usuarioActual)) {
                 return [...globalVencidos];
             }
             const faAsignada = (usuarioActual.sucursal || '').toUpperCase();
-            return globalVencidos.filter(item => item.sucursal && String(item.sucursal).toUpperCase() === faAsignada);
+            let propios = globalVencidos.filter(item => item.sucursal && String(item.sucursal).toUpperCase() === faAsignada);
+            // Rol User: solo ve los registros que él mismo creó.
+            if (!esAdminOSuperior(usuarioActual)) {
+                const yo = String(usuarioActual.usuario || '').trim().toLowerCase();
+                propios = propios.filter(item => String(item.usuario || '').trim().toLowerCase() === yo);
+            }
+            return propios;
         }
 
         // Un producto está "en riesgo con venta en otra FA" cuando, según el
@@ -1224,6 +1388,8 @@
             const filtroMesRegActivo = selectMesReg ? selectMesReg.value : '';
             const filtroRecuperacionActivo = selectRecuperacion ? selectRecuperacion.value : '';
             const filtroGestionActivo = selectGestion ? selectGestion.value : '';
+            const selectUsuarioDash = document.getElementById('filter-usuario');
+            const filtroUsuarioActivo = selectUsuarioDash ? selectUsuarioDash.value : '';
 
             if (filtroSucursalActivo !== '') {
                 base = base.filter(item => item.sucursal && String(item.sucursal).toUpperCase() === filtroSucursalActivo.toUpperCase());
@@ -1239,6 +1405,9 @@
             }
             if (filtroGestionActivo !== '') {
                 base = base.filter(item => (item.estadoGestion || 'Pendiente') === filtroGestionActivo);
+            }
+            if (filtroUsuarioActivo !== '') {
+                base = base.filter(item => item.usuario === filtroUsuarioActivo);
             }
 
             base = base.filter(tieneVentaEnOtraFA);
@@ -1300,6 +1469,8 @@
                 if (selectMesReg && selectMesReg.value !== '') partes.push('Reg: ' + selectMesReg.value);
                 if (selectRecuperacion && selectRecuperacion.value !== '') partes.push(selectRecuperacion.value);
                 if (selectGestion && selectGestion.value !== '') partes.push(selectGestion.value);
+                const selUsr = document.getElementById('filter-usuario');
+                if (selUsr && selUsr.value !== '') partes.push('Por: ' + selUsr.value);
 
                 if (partes.length > 0) {
                     badgeFA.innerText = partes.join(' · ');
@@ -1329,6 +1500,8 @@
             if (selectMesReg && selectMesReg.value !== '') base = base.filter(item => item.mesRegistro === selectMesReg.value);
             if (selectRecuperacion && selectRecuperacion.value !== '') base = base.filter(item => item.estadoRecuperacion === selectRecuperacion.value);
             if (selectGestion && selectGestion.value !== '') base = base.filter(item => (item.estadoGestion || 'Pendiente') === selectGestion.value);
+            const selUsrRes = document.getElementById('filter-usuario');
+            if (selUsrRes && selUsrRes.value !== '') base = base.filter(item => item.usuario === selUsrRes.value);
 
             base = base.filter(tieneVentaEnOtraFA);
 
@@ -1348,22 +1521,49 @@
             return Object.values(porFA).sort((a, b) => a.fa.localeCompare(b.fa));
         }
 
+        // Hoja (tabla) visible dentro de la pestaña "Resumen por FA".
+        let hojaResumenActiva = 'fa';
+        function cambiarHojaResumen(hoja) {
+            hojaResumenActiva = hoja;
+            actualizarResumenPorFA();
+        }
+
         function actualizarResumenPorFA() {
             const card = document.getElementById('dashboard-resumen-fa-card');
             if (!card) return;
 
-            if (!usuarioActual || !esSuperUsuario(usuarioActual)) {
-                card.style.display = 'none';
-                return;
-            }
-            card.style.display = 'block';
+            const cards = {
+                fa: card,
+                meses: document.getElementById('dashboard-resumen-meses-card'),
+                traslados: document.getElementById('dashboard-traslados-card'),
+                usuarios: document.getElementById('dashboard-registros-usuario-card'),
+                laboratorio: document.getElementById('dashboard-proveedor-card')
+            };
+            const esAdm = !!(usuarioActual && esAdminOSuperior(usuarioActual));
+            const esSup = !!(usuarioActual && esSuperUsuario(usuarioActual));
+            // Resumen por FA (todas las sucursales): solo Super Usuario. Las demás hojas: Admin y Super Usuario.
+            const permitidas = !esAdm ? [] : (esSup ? ['fa', 'meses', 'traslados', 'usuarios', 'laboratorio'] : ['meses', 'traslados', 'usuarios', 'laboratorio']);
+            if (!permitidas.includes(hojaResumenActiva)) hojaResumenActiva = permitidas[0] || '';
+            document.querySelectorAll('#resumen-hojas .hoja-btn').forEach(btn => {
+                btn.style.display = permitidas.includes(btn.dataset.hoja) ? 'inline-block' : 'none';
+                const activa = btn.dataset.hoja === hojaResumenActiva;
+                btn.classList.toggle('active', activa);
+                btn.setAttribute('aria-selected', activa ? 'true' : 'false');
+            });
+            Object.keys(cards).forEach(k => { if (cards[k]) cards[k].style.display = (k === hojaResumenActiva) ? 'block' : 'none'; });
+            if (permitidas.length === 0) return;
+            actualizarResumenMeses();
+            actualizarTablaTraslados();
+            actualizarTablaRegistrosPorUsuario();
+            actualizarAnalisisAdmin();
+            if (!esSup) return;
 
             const filas = calcularResumenPorFA();
             const tbody = document.getElementById('tabla-resumen-fa-body');
             if (!tbody) return;
 
             if (filas.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="10" style="padding:12px; text-align:center; color:#888;">Sin registros en riesgo con venta en otras FA para los filtros actuales.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="11" style="padding:12px; text-align:center; color:#888;">Sin registros en riesgo con venta en otras FA para los filtros actuales.</td></tr>';
                 return;
             }
 
@@ -1391,11 +1591,501 @@
             }).join('');
         }
 
+        // ── Análisis para Admin y Super Usuario ──
+        // Todas respetan los filtros del reporte y el alcance de datos del rol.
+        function _costoRegistro(item, cache) {
+            if (!(item.producto in cache)) cache[item.producto] = costoUnitarioDe(item.producto);
+            const c = cache[item.producto];
+            return (c && c > 0) ? c * (parseInt(item.cantidad) || 0) : null; // null = sin costo cargado
+        }
+        const _fmtN = n => n.toLocaleString('es-HN');
+        const _fmtL = n => 'L\u00A0' + n.toLocaleString('es-HN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const _vacio = (id, cols) => { document.getElementById(id).innerHTML = `<tr><td colspan="${cols}" style="text-align:center; color:#888; padding:14px;">Sin registros para los filtros actuales.</td></tr>`; };
+        const _esPend = i => (i.estadoGestion || 'Pendiente') === 'Pendiente';
+
+        function actualizarAnalisisAdmin() {
+            const base = registrosParaResumen();
+            const cache = {};
+            const regs = base.map(i => ({ it: i, uni: parseInt(i.cantidad) || 0, costo: _costoRegistro(i, cache) }));
+            actualizarTablaProveedorLab(regs);
+        }
+
+        // Celda numérica con barra proporcional (valor / máximo de la tabla)
+        function _celdaBarra(texto, valor, max, color) {
+            const w = max > 0 ? Math.max(valor > 0 ? 3 : 0, Math.round((valor / max) * 100)) : 0;
+            return `<div class="an-bar"><span class="an-track"><i style="width:${w}%;${color ? ' background:' + color + ';' : ''}"></i></span><b>${texto}</b></div>`;
+        }
+        const _pillPend = n => n > 0 ? `<span class="an-pill warn">${_fmtN(n)}</span>` : '<span class="mute">—</span>';
+        const _costoTxt = c => c > 0 ? _fmtL(c) : '<span class="mute">s/d</span>';
+
+        function actualizarTablaProveedorLab(regsTodos) {
+            const body = document.getElementById('tabla-proveedor-body');
+
+            // Filtro por sucursal: solo para el Super Usuario (el Admin ya ve solo su FA).
+            const wrapFiltro = document.getElementById('lab-filtro-wrap');
+            const selSuc = document.getElementById('lab-filtro-sucursal');
+            const veFiltro = !!(usuarioActual && esSuperUsuario(usuarioActual));
+            let sucElegida = '';
+            if (wrapFiltro) wrapFiltro.style.display = veFiltro ? 'flex' : 'none';
+            if (veFiltro && selSuc) {
+                const previa = selSuc.value;
+                const sucursales = Array.from(new Set(regsTodos.map(r => String(r.it.sucursal || '').toUpperCase()).filter(Boolean)))
+                    .sort((a, b) => a.localeCompare(b, 'es', { numeric: true }));
+                selSuc.innerHTML = '<option value="">Todas las sucursales</option>' +
+                    sucursales.map(f => `<option value="${escaparAtributoHTML(f)}">${escaparAtributoHTML(f)}</option>`).join('');
+                selSuc.value = sucursales.includes(previa) ? previa : '';
+                sucElegida = selSuc.value;
+            }
+
+            // Solo se suman los registros irrecuperables (y los de la sucursal elegida, si hay).
+            const regs = regsTodos.filter(r => (r.it.estadoRecuperacion || 'Irrecuperable') === 'Irrecuperable'
+                && (!sucElegida || String(r.it.sucursal || '').toUpperCase() === sucElegida));
+            if (regs.length === 0) { _vacio('tabla-proveedor-body', 5); return; }
+            const m = new Map();
+            regs.forEach(r => {
+                const lab = String(r.it.laboratorio || 'Sin Politica').trim() || 'Sin Politica';
+                const k = lab.toLowerCase();
+                if (!m.has(k)) m.set(k, { lab, reg: 0, uni: 0, costo: 0, pend: 0 });
+                const x = m.get(k);
+                x.reg++; x.uni += r.uni; x.costo += r.costo || 0; if (_esPend(r.it)) x.pend++;
+            });
+            const lista = Array.from(m.values()).sort((a, b) => b.costo - a.costo || b.uni - a.uni);
+            const maxC = lista.length ? lista[0].costo : 0;
+            const tot = lista.reduce((a, x) => ({ reg: a.reg + x.reg, uni: a.uni + x.uni, costo: a.costo + x.costo, pend: a.pend + x.pend }), { reg: 0, uni: 0, costo: 0, pend: 0 });
+            body.innerHTML = lista.map(x => `<tr>
+                <td style="font-weight:500;">${escaparAtributoHTML(x.lab)}</td>
+                <td class="num">${_fmtN(x.reg)}</td>
+                <td class="num">${_fmtN(x.uni)}</td>
+                <td class="num">${maxC > 0 ? _celdaBarra(_costoTxt(x.costo), x.costo, maxC, 'var(--bad)') : _costoTxt(0)}</td>
+                <td class="num">${_pillPend(x.pend)}</td>
+            </tr>`).join('') + `<tr style="font-weight:600;">
+                <td style="background:var(--light-color);">Total irrecuperable</td>
+                <td class="num" style="background:var(--light-color);">${_fmtN(tot.reg)}</td>
+                <td class="num" style="background:var(--light-color);">${_fmtN(tot.uni)}</td>
+                <td class="num" style="background:var(--light-color);">${_costoTxt(tot.costo)}</td>
+                <td class="num" style="background:var(--light-color);">${_fmtN(tot.pend)}</td>
+            </tr>`;
+        }
+
+        // ── Tabla (Admin y Super Usuario): conteo de registros por usuario ──
+        // Respeta los mismos filtros del reporte y el alcance de datos del rol
+        // (el Admin ve los registros de su FA; el Super Usuario, todos).
+        function actualizarTablaRegistrosPorUsuario() {
+            const body = document.getElementById('tabla-registros-usuario-body');
+            if (!body) return;
+            const fmtN = n => n.toLocaleString('es-HN');
+            const base = registrosParaResumen();
+            if (base.length === 0) {
+                body.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#888; padding:14px;">Sin registros para los filtros actuales.</td></tr>';
+                return;
+            }
+            const porUsuario = new Map();
+            base.forEach(i => {
+                const nombre = String(i.usuario || '').trim() || '(Sin usuario)';
+                const clave = nombre.toLowerCase();
+                if (!porUsuario.has(clave)) porUsuario.set(clave, { nombre, fas: new Set(), registros: 0, unidades: 0, pendientes: 0 });
+                const u = porUsuario.get(clave);
+                u.registros++;
+                u.unidades += parseInt(i.cantidad) || 0;
+                if (i.sucursal) u.fas.add(String(i.sucursal).toUpperCase());
+                if ((i.estadoGestion || 'Pendiente') === 'Pendiente') u.pendientes++;
+            });
+            const lista = Array.from(porUsuario.values())
+                .sort((a, b) => b.registros - a.registros || a.nombre.localeCompare(b.nombre, 'es'));
+            const totReg = lista.reduce((a, u) => a + u.registros, 0);
+            const totUni = lista.reduce((a, u) => a + u.unidades, 0);
+            const totPen = lista.reduce((a, u) => a + u.pendientes, 0);
+            body.innerHTML = lista.map(u => {
+                const pct = totReg > 0 ? (u.registros / totReg) * 100 : 0;
+                return `<tr>
+                    <td style="font-weight:600;">${escaparAtributoHTML(u.nombre)}</td>
+                    <td>${escaparAtributoHTML(Array.from(u.fas).sort().join(', ')) || '<span style="color:#999;">—</span>'}</td>
+                    <td style="text-align:right; font-weight:600;">${fmtN(u.registros)}</td>
+                    <td style="text-align:right;">${fmtN(u.unidades)}</td>
+                    <td style="text-align:right; color:#e65100;">${fmtN(u.pendientes)}</td>
+                    <td style="text-align:right; color:var(--secondary-color);">${fmtN(u.registros - u.pendientes)}</td>
+                    <td style="text-align:right;">${pct.toFixed(1)}%</td>
+                </tr>`;
+            }).join('') + `<tr style="background:var(--light-color); font-weight:600;">
+                    <td>Total</td><td></td>
+                    <td style="text-align:right;">${fmtN(totReg)}</td>
+                    <td style="text-align:right;">${fmtN(totUni)}</td>
+                    <td style="text-align:right;">${fmtN(totPen)}</td>
+                    <td style="text-align:right;">${fmtN(totReg - totPen)}</td>
+                    <td style="text-align:right;">100%</td>
+                </tr>`;
+        }
+
+        // Registros para las tablas de resumen nuevas. Aplican los filtros del reporte
+        // que tienen sentido para cada tabla (se omite el que choca con su propia columna).
+        function registrosParaResumen(omitir) {
+            let base = obtenerVencidosVisibles();
+            const val = id => { const el = document.getElementById(id); return el ? el.value : ''; };
+            if (omitir !== 'mesVenc' && val('filter-mes-venc') !== '') base = base.filter(i => i.mes === val('filter-mes-venc'));
+            if (val('filter-mes-registro') !== '') base = base.filter(i => i.mesRegistro === val('filter-mes-registro'));
+            if (val('filter-recuperacion') !== '') base = base.filter(i => i.estadoRecuperacion === val('filter-recuperacion'));
+            if (omitir !== 'gestion' && val('filter-estado-gestion') !== '') base = base.filter(i => (i.estadoGestion || 'Pendiente') === val('filter-estado-gestion'));
+            if (val('filter-usuario') !== '') base = base.filter(i => i.usuario === val('filter-usuario'));
+            return base;
+        }
+
+        // Pone un valor en un select aunque la opción aún no exista (los filtros
+        // en cascada pueden no haberla incluido todavía).
+        function fijarFiltro(id, valor) {
+            const sel = document.getElementById(id);
+            if (!sel) return;
+            if (!Array.from(sel.options).some(o => o.value === valor)) {
+                const opt = document.createElement('option'); opt.value = valor; opt.textContent = valor; sel.appendChild(opt);
+            }
+            sel.value = valor;
+        }
+
+        // ── Tabla: lo que vence por mes, por sucursal (cantidad o costo) ──
+        let modoResumenMeses = 'cantidad';
+        let filtroPoliticaResumenMeses = ''; // '' | 'Recuperable' | 'Irrecuperable' (solo para esta tabla)
+        function filtrarResumenMesesPolitica(pol) {
+            filtroPoliticaResumenMeses = (filtroPoliticaResumenMeses === pol) ? '' : pol;
+            document.getElementById('btn-rm-recuperable').classList.toggle('activo', filtroPoliticaResumenMeses === 'Recuperable');
+            document.getElementById('btn-rm-irrecuperable').classList.toggle('activo', filtroPoliticaResumenMeses === 'Irrecuperable');
+            actualizarResumenMeses();
+        }
+        function cambiarModoResumenMeses(modo) {
+            modoResumenMeses = modo;
+            document.getElementById('seg-meses-cantidad').classList.toggle('activo', modo === 'cantidad');
+            document.getElementById('seg-meses-costo').classList.toggle('activo', modo === 'costo');
+            actualizarResumenMeses();
+        }
+
+        // El costo unitario viene del reporte de ventas y es el mismo en todas las sucursales.
+        function costoUnitarioDe(producto) {
+            const regs = mapaTop10Ventas[producto];
+            if (!regs) return null;
+            for (let k = 0; k < regs.length; k++) if (regs[k].costo > 0) return regs[k].costo;
+            return null;
+        }
+
+        function actualizarResumenMeses() {
+            const head = document.getElementById('tabla-resumen-meses-head');
+            const body = document.getElementById('tabla-resumen-meses-body');
+            const aviso = document.getElementById('resumen-meses-aviso');
+            if (!head || !body) return;
+            let base = registrosParaResumen('mesVenc');
+            if (filtroPoliticaResumenMeses) base = base.filter(i => i.estadoRecuperacion === filtroPoliticaResumenMeses);
+            if (base.length === 0) {
+                head.innerHTML = '';
+                if (aviso) aviso.textContent = '';
+                body.innerHTML = '<tr><td style="text-align:center; color:#888; padding:14px;">Sin registros para los filtros actuales.</td></tr>';
+                return;
+            }
+            const idxMes = m => { const i = ORDEN_MESES_CALENDARIO.indexOf(m); return i === -1 ? 99 : i; };
+            const cacheCosto = {};
+            const columnas = new Map(); // clave "anio|mes" -> {mes, anio}
+            const filas = {};
+            let sinCosto = 0;
+            base.forEach(it => {
+                const fa = String(it.sucursal || 'Sin FA').toUpperCase();
+                const mes = it.mes || 'Indefinido';
+                const anio = (it.anio === undefined || it.anio === null || it.anio === '') ? 'Indefinido' : it.anio;
+                const clave = anio + '|' + mes;
+                if (!columnas.has(clave)) columnas.set(clave, { mes, anio });
+                if (!filas[fa]) filas[fa] = { fa, cant: {}, monto: {}, unidades: 0, costo: 0, registros: 0 };
+                const cant = parseInt(it.cantidad) || 0;
+                if (!(it.producto in cacheCosto)) cacheCosto[it.producto] = costoUnitarioDe(it.producto);
+                const cu = cacheCosto[it.producto];
+                if (cu === null) sinCosto++;
+                const monto = cu === null ? 0 : cant * cu;
+                const f = filas[fa];
+                f.cant[clave] = (f.cant[clave] || 0) + cant;
+                f.monto[clave] = (f.monto[clave] || 0) + monto;
+                f.unidades += cant; f.costo += monto; f.registros++;
+            });
+            const cols = Array.from(columnas.entries()).sort((a, b) => {
+                const ya = a[1].anio === 'Indefinido' ? 99999 : Number(a[1].anio), yb = b[1].anio === 'Indefinido' ? 99999 : Number(b[1].anio);
+                return ya !== yb ? ya - yb : idxMes(a[1].mes) - idxMes(b[1].mes);
+            });
+            const fmtN = n => n.toLocaleString('es-HN');
+            const fmtL = n => 'L\u00A0' + n.toLocaleString('es-HN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            const esCosto = modoResumenMeses === 'costo';
+            const fmtCelda = esCosto ? fmtL : fmtN;
+
+            if (aviso) {
+                const hayCostos = Object.keys(mapaTop10Ventas).length > 0 && Object.values(mapaTop10Ventas).some(r => r.some(x => x.costo > 0));
+                aviso.textContent = !hayCostos
+                    ? 'Para ver costos, carga el reporte de ventas con la columna "Costo unitario" (Admin → Carga Masiva de Reporte Ventas).'
+                    : (sinCosto > 0 ? `${fmtN(sinCosto)} registros no tienen costo en el reporte de ventas y se cuentan como L 0.00 en los montos.` : '');
+            }
+
+            head.innerHTML = '<tr><th>FA</th>' +
+                cols.map(([, c]) => `<th style="text-align:right;">${c.mes}${c.anio !== 'Indefinido' ? ' ' + c.anio : ''}</th>`).join('') +
+                '<th style="text-align:right;">Total unidades</th><th style="text-align:right;">Total costo</th><th style="text-align:right;">Registros</th></tr>';
+            const lista = Object.values(filas).sort((a, b) => a.fa.localeCompare(b.fa));
+            const tCant = {}, tMonto = {}; let totU = 0, totC = 0, totR = 0;
+            body.innerHTML = lista.map(f => {
+                totU += f.unidades; totC += f.costo; totR += f.registros;
+                const celdas = cols.map(([clave, c]) => {
+                    const cant = f.cant[clave] || 0, monto = f.monto[clave] || 0;
+                    tCant[clave] = (tCant[clave] || 0) + cant;
+                    tMonto[clave] = (tMonto[clave] || 0) + monto;
+                    const valor = esCosto ? monto : cant;
+                    return cant > 0
+                        ? `<td style="text-align:right;"><a class="clickable-product" onclick="filtrarResumenMes('${f.fa}','${c.mes}','${c.anio}')" title="${fmtN(cant)} unidades · ${fmtL(monto)}">${fmtCelda(valor)}</a></td>`
+                        : '<td style="text-align:right; color:#b5c0be;">—</td>';
+                }).join('');
+                return `<tr><td style="font-weight:600;">${f.fa}</td>${celdas}<td style="text-align:right; font-weight:600;">${fmtN(f.unidades)}</td><td style="text-align:right; font-weight:600;">${fmtL(f.costo)}</td><td style="text-align:right;">${fmtN(f.registros)}</td></tr>`;
+            }).join('') +
+                `<tr style="background:var(--light-color); font-weight:600;"><td>Total</td>${cols.map(([clave]) => `<td style="text-align:right;">${fmtCelda(esCosto ? (tMonto[clave] || 0) : (tCant[clave] || 0))}</td>`).join('')}<td style="text-align:right;">${fmtN(totU)}</td><td style="text-align:right;">${fmtL(totC)}</td><td style="text-align:right;">${fmtN(totR)}</td></tr>`;
+        }
+
+        // Año de vencimiento y datos del filtro que viene del resumen (para mostrarlo y poder quitarlo)
+        let filtroAnioVenc = '';
+        let filtroResumenActivo = null; // {fa, mes, anio, pol}
+
+        function actualizarEtiquetaFiltroResumen() {
+            const el = document.getElementById('filtro-resumen-badge');
+            if (!el) return;
+            if (!filtroResumenActivo) { el.style.display = 'none'; el.textContent = ''; return; }
+            const f = filtroResumenActivo;
+            const partes = [f.fa, f.mes + (f.anio !== 'Indefinido' ? ' ' + f.anio : '')];
+            if (f.pol) partes.push(f.pol);
+            el.innerHTML = '📌 Desde el resumen: <strong>' + partes.map(escaparAtributoHTML).join(' · ') + '</strong> — <span style="text-decoration:underline;">quitar</span>';
+            el.style.display = 'inline-block';
+        }
+
+        // Si el usuario cambia Sucursal o Mes Venc. a mano, el filtro del resumen deja de aplicar.
+        function soltarFiltroResumen() {
+            filtroAnioVenc = '';
+            filtroResumenActivo = null;
+        }
+
+        function quitarFiltroResumen() {
+            const f = filtroResumenActivo;
+            const limpiar = id => { const el = document.getElementById(id); if (el) el.value = ''; };
+            limpiar('filter-sucursal');
+            limpiar('filter-mes-venc');
+            if (f && f.pol) limpiar('filter-recuperacion');
+            soltarFiltroResumen();
+            actualizarTablaReporte(true);
+        }
+
+        // Clic en una cifra del resumen: va al reporte y deja SOLO los registros que forman ese valor
+        // (FA + mes + año de vencimiento + política si se eligió), sin otros filtros que los alteren.
+        function filtrarResumenMes(fa, mes, anio) {
+            // Quitar filtros temporales del reporte que harían que no coincida con la cifra
+            const buscador = document.getElementById('buscador-producto');
+            if (buscador) buscador.value = '';
+            filtroPrioridadActivo = '';
+            ['alta', 'baja'].forEach(n => { const b = document.getElementById('btn-prioridad-' + n); if (b) b.classList.remove('activo'); });
+            if (filtroRecuperablesSalientes) {
+                filtroRecuperablesSalientes = false;
+                const bRec = document.getElementById('btn-recuperables-salientes');
+                if (bRec) { bRec.classList.remove('activo'); bRec.innerHTML = '🟢 Recuperables Salientes'; }
+            }
+            filtroSoloRiesgoOtraFA = false;
+            filtroGestionAgrupadoRiesgo = '';
+            const chkRiesgo = document.getElementById('dash-toggle-filtro');
+            if (chkRiesgo) chkRiesgo.checked = false;
+
+            fijarFiltro('filter-sucursal', fa);
+            fijarFiltro('filter-mes-venc', mes);
+            filtroAnioVenc = (anio === undefined || anio === null) ? '' : String(anio);
+            const pol = filtroPoliticaResumenMeses || '';
+            if (pol) fijarFiltro('filter-recuperacion', pol);
+            filtroResumenActivo = { fa, mes, anio: filtroAnioVenc || 'Indefinido', pol };
+            cambiarTab('tab-registro');
+            actualizarTablaReporte(true);
+        }
+
+        // ── Detalle de cada traslado (FA destino, cantidad, fecha, quién) ──
+        // Viaja al Sheet junto con el cambio de estado y además se guarda en el
+        // navegador, para no perderse si el Sheet aún no tiene esas columnas.
+        function leerDetallesTraslado() {
+            try { return JSON.parse(localStorage.getItem('traslados_detalle') || '{}'); } catch (e) { return {}; }
+        }
+        function guardarDetalleTraslado(id, detalle) {
+            const todos = leerDetallesTraslado();
+            todos[String(id)] = detalle;
+            localStorage.setItem('traslados_detalle', JSON.stringify(todos));
+        }
+        function detalleTraslado(item) {
+            const local = leerDetallesTraslado()[String(item.id)] || {};
+            const destino = item.destinoTraslado || local.destino || '';
+            const cantNum = parseInt(item.cantidadTrasladada !== undefined && item.cantidadTrasladada !== '' ? item.cantidadTrasladada : local.cantidad);
+            return {
+                destino: String(destino).toUpperCase(),
+                cantidad: isNaN(cantNum) ? null : cantNum,
+                fecha: item.fechaTraslado || local.fecha || '',
+                por: item.gestionadoPor || local.por || ''
+            };
+        }
+        function fechaCorta(iso) {
+            const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
+            return m ? `${m[3]}/${m[2]}/${m[1]}` : (iso || '');
+        }
+
+        // Ventana que se abre al marcar "Traslado a otra FA".
+        async function pedirDetalleTraslado(item) {
+            const origen = String(item.sucursal || '').toUpperCase();
+            const sugeridas = (mapaTop10Ventas[item.producto] || []).filter(r => r.sucursal !== origen);
+            // Mismo orden que el Top 10 de la consulta de venta: mayor venta primero
+            sugeridas.sort((a, b) => b.quantity - a.quantity);
+            // Zonas disponibles entre las sucursales que venden el producto
+            const zonasTraslado = {};
+            let haySinZonaT = 0;
+            sugeridas.forEach(r => { if (r.zona) zonasTraslado[r.zona] = (zonasTraslado[r.zona] || 0) + 1; else haySinZonaT++; });
+            const nombresZonaT = Object.keys(zonasTraslado).sort((a, b) => a.localeCompare(b, 'es'));
+            const opcionesZonaHTML = `<option value="">Todas las zonas</option>` +
+                nombresZonaT.map(z => `<option value="${escaparAtributoHTML(z)}">${escaparAtributoHTML(z)} (${zonasTraslado[z]} FA)</option>`).join('') +
+                (haySinZonaT ? `<option value="__sin">Sin zona (${haySinZonaT} FA)</option>` : '');
+            const opcionesDestino = (zona) => {
+                let lista = sugeridas;
+                if (zona === '__sin') lista = lista.filter(r => !r.zona);
+                else if (zona) lista = lista.filter(r => r.zona === zona);
+                return lista.slice(0, 10).map((r, i) =>
+                    `<option value="${r.sucursal}">#${i + 1} ${r.sucursal} — vende ${r.quantity.toLocaleString('es-HN')} · inventario ${r.inventario === null || r.inventario === undefined ? 'n/d' : r.inventario}</option>`).join('');
+            };
+            const opciones = opcionesDestino('');
+            const hoy = new Date();
+            const hoyISO = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
+            const total = parseInt(item.cantidad) || 1;
+            const r = await Swal.fire({
+                title: 'Traslado a otra FA',
+                html: `<div style="text-align:left; font-size:0.9em;">
+                    <p style="margin:0 0 10px;"><strong>${escaparAtributoHTML(item.producto)}</strong><br>Origen: ${origen} · Registrado: ${total.toLocaleString('es-HN')} u.</p>
+                    ${nombresZonaT.length ? `<label for="sw-zona">Zona</label>
+                    <select id="sw-zona" style="margin-bottom:10px;">${opcionesZonaHTML}</select>` : ''}
+                    <label for="sw-dest">FA destino${sugeridas.length ? ' (Top 10 por venta)' : ''}</label>
+                    <select id="sw-dest"><option value="">Selecciona…</option>${opciones}<option value="__otra">Otra FA (escribir)…</option></select>
+                    <input id="sw-dest-otra" placeholder="Ej. FA23" style="display:${sugeridas.length ? 'none' : 'block'}; margin-top:6px;">
+                    <label for="sw-cant" style="margin-top:10px;">Cantidad trasladada</label>
+                    <input id="sw-cant" type="number" min="1" max="${total}" value="${total}">
+                    <label for="sw-fecha" style="margin-top:10px;">Fecha del traslado</label>
+                    <input id="sw-fecha" type="date" value="${hoyISO}">
+                </div>`,
+                showCancelButton: true,
+                confirmButtonText: 'Guardar traslado',
+                cancelButtonText: 'Cancelar',
+                focusConfirm: false,
+                didOpen: () => {
+                    const sel = document.getElementById('sw-dest'), otra = document.getElementById('sw-dest-otra');
+                    sel.addEventListener('change', () => { otra.style.display = sel.value === '__otra' ? 'block' : 'none'; });
+                    const selZ = document.getElementById('sw-zona');
+                    if (selZ) selZ.addEventListener('change', () => {
+                        sel.innerHTML = `<option value="">Selecciona…</option>${opcionesDestino(selZ.value)}<option value="__otra">Otra FA (escribir)…</option>`;
+                        otra.style.display = 'none';
+                    });
+                    if (!sugeridas.length) sel.value = '__otra';
+                },
+                preConfirm: () => {
+                    const sel = document.getElementById('sw-dest').value;
+                    const destino = (sel === '__otra' ? document.getElementById('sw-dest-otra').value : sel).trim().toUpperCase();
+                    const cantidad = parseInt(document.getElementById('sw-cant').value);
+                    const fecha = document.getElementById('sw-fecha').value;
+                    if (!destino) { Swal.showValidationMessage('Indica la FA destino.'); return false; }
+                    if (destino === origen) { Swal.showValidationMessage('La FA destino no puede ser la misma que la de origen.'); return false; }
+                    if (isNaN(cantidad) || cantidad < 1 || cantidad > total) { Swal.showValidationMessage(`La cantidad debe estar entre 1 y ${total}.`); return false; }
+                    if (!fecha) { Swal.showValidationMessage('Indica la fecha del traslado.'); return false; }
+                    return { destino, cantidad, fecha };
+                }
+            });
+            return r.isConfirmed ? r.value : null;
+        }
+
+        function alternarMisTraslados() {
+            const sel = document.getElementById('traslados-filtro-usuario');
+            if (!sel || !usuarioActual) return;
+            sel.value = (sel.value === usuarioActual.usuario) ? '' : usuarioActual.usuario;
+            actualizarTablaTraslados();
+        }
+
+        // ── Tabla: productos trasladados a otra FA ──
+        function actualizarTablaTraslados() {
+            const body = document.getElementById('tabla-traslados-body');
+            if (!body) return;
+            const fmtN = n => n.toLocaleString('es-HN');
+            const fmtL = n => 'L\u00A0' + n.toLocaleString('es-HN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+            let todos = registrosParaResumen('gestion')
+                .filter(i => (i.estadoGestion || 'Pendiente') === 'Traslado a otra FA')
+                .map(i => ({ it: i, d: detalleTraslado(i) }));
+
+            // Filtro por sucursal de origen: solo para el Super Usuario (el Admin ya ve solo su FA).
+            const veFiltroSuc = !!(usuarioActual && esSuperUsuario(usuarioActual));
+            const wrapSuc = document.getElementById('traslados-filtro-sucursal-wrap');
+            const selSuc = document.getElementById('traslados-filtro-sucursal');
+            const cajaFiltros = document.getElementById('traslados-filtros');
+            let sucElegida = '';
+            if (wrapSuc) wrapSuc.style.display = veFiltroSuc ? '' : 'none';
+            if (cajaFiltros) cajaFiltros.style.gridTemplateColumns = veFiltroSuc ? '1fr 1fr 1fr auto' : '1fr 1fr auto';
+            if (veFiltroSuc && selSuc) {
+                const sucPrevia = selSuc.value;
+                const sucursales = Array.from(new Set(todos.map(x => String(x.it.sucursal || '').toUpperCase()).filter(Boolean)))
+                    .sort((a, b) => a.localeCompare(b, 'es', { numeric: true }));
+                selSuc.innerHTML = '<option value="">-- Todas --</option>' +
+                    sucursales.map(f => `<option value="${escaparAtributoHTML(f)}">${escaparAtributoHTML(f)}</option>`).join('');
+                selSuc.value = sucursales.includes(sucPrevia) ? sucPrevia : '';
+                sucElegida = selSuc.value;
+            }
+
+            // Opciones de "Gestionado por" (se conserva la selección)
+            const selPor = document.getElementById('traslados-filtro-usuario');
+            const previo = selPor.value;
+            const nombres = Array.from(new Set(todos.map(x => x.d.por).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'es'));
+            if (previo && !nombres.includes(previo)) nombres.push(previo);
+            selPor.innerHTML = '<option value="">-- Todos --</option>' + nombres.map(n => `<option value="${escaparAtributoHTML(n)}">${escaparAtributoHTML(n)}</option>`).join('');
+            selPor.value = previo;
+            const btnMis = document.getElementById('btn-mis-traslados');
+            if (btnMis && usuarioActual) btnMis.style.background = (previo === usuarioActual.usuario) ? 'var(--light-color)' : '';
+
+            const texto = (document.getElementById('traslados-filtro-texto').value || '').trim().toLowerCase();
+            let lista = todos;
+            if (sucElegida) lista = lista.filter(x => String(x.it.sucursal || '').toUpperCase() === sucElegida);
+            if (previo) lista = lista.filter(x => x.d.por === previo);
+            if (texto) lista = lista.filter(x => String(x.it.producto).toLowerCase().includes(texto) || x.d.destino.toLowerCase().includes(texto));
+            lista.sort((a, b) => String(b.d.fecha).localeCompare(String(a.d.fecha)) || String(a.it.sucursal).localeCompare(String(b.it.sucursal)));
+
+            const cacheCosto = {};
+            let unidades = 0, costoTotal = 0, sinDetalle = 0;
+            const porFA = {};
+            const filas = lista.map(x => {
+                const registrado = parseInt(x.it.cantidad) || 0;
+                const mover = x.d.cantidad === null ? registrado : x.d.cantidad;
+                if (x.d.cantidad === null) sinDetalle++;
+                if (!(x.it.producto in cacheCosto)) cacheCosto[x.it.producto] = costoUnitarioDe(x.it.producto);
+                const cu = cacheCosto[x.it.producto];
+                const costo = cu === null ? null : mover * cu;
+                unidades += mover; costoTotal += costo || 0;
+                const fa = String(x.it.sucursal).toUpperCase();
+                porFA[fa] = (porFA[fa] || 0) + (costo || 0);
+                const resto = registrado - mover;
+                return `<tr>
+                    <td><span class="badge badge-sucursal">${escaparAtributoHTML(fa)}</span></td>
+                    <td>${escaparAtributoHTML(x.it.producto)}</td>
+                    <td style="text-align:right;">${fmtN(registrado)}</td>
+                    <td style="text-align:right; font-weight:600;">${fmtN(mover)}${resto > 0 ? `<br><span style="font-weight:400; font-size:0.8em; color:var(--warn);">sin trasladar: ${fmtN(resto)}</span>` : ''}</td>
+                    <td>${x.d.destino ? `<span class="badge badge-venta">${escaparAtributoHTML(x.d.destino)}</span>` : '<span style="color:#999;">Sin dato</span>'}</td>
+                    <td>${x.d.fecha ? escaparAtributoHTML(fechaCorta(x.d.fecha)) : '<span style="color:#999;">Sin dato</span>'}</td>
+                    <td>${x.d.por ? escaparAtributoHTML(x.d.por) : '<span style="color:#999;">Sin dato</span>'}</td>
+                    <td style="text-align:right;">${costo === null ? '<span style="color:#999;">Sin costo</span>' : fmtL(costo)}</td>
+                </tr>`;
+            });
+
+            document.getElementById('tr-kpi-reg').textContent = fmtN(lista.length);
+            document.getElementById('tr-kpi-uni').textContent = fmtN(unidades);
+            document.getElementById('tr-kpi-costo').textContent = fmtL(costoTotal);
+            const chips = Object.entries(porFA).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([fa, c]) => `${fa} ${fmtL(c)}`).join(' · ');
+            const aviso = sinDetalle > 0 ? ` ${fmtN(sinDetalle)} traslados anteriores no tienen detalle (se cuentan completos).` : '';
+            document.getElementById('traslados-por-fa').textContent = lista.length === 0
+                ? 'Aún no hay productos con estado "Traslado a otra FA" para los filtros actuales.'
+                : (chips ? 'Costo evitado por sucursal de origen: ' + chips + '.' : '') + aviso;
+
+            body.innerHTML = filas.length ? filas.join('') : '<tr><td colspan="8" style="text-align:center; color:#888; padding:14px;">Sin traslados.</td></tr>';
+        }
+
         function filtrarResumenPorFA(fa) {
             const selectSucursal = document.getElementById('filter-sucursal');
             if (selectSucursal) selectSucursal.value = fa;
             cambiarTab('tab-registro');
-            actualizarTablaReporte();
+            actualizarTablaReporte(true);
         }
 
         function toggleFiltroRiesgoOtraFA() {
@@ -1419,18 +2109,45 @@
             actualizarTablaReporte();
         }
 
+        // Borrador: quita todos los filtros del reporte (selectores, resumen, prioridad,
+        // recuperables salientes, riesgo en otra FA y buscador) y recarga la tabla.
+        function limpiarTodosLosFiltros() {
+            ['filter-sucursal', 'filter-mes-venc', 'filter-mes-registro', 'filter-recuperacion', 'filter-estado-gestion', 'filter-usuario', 'buscador-producto']
+                .forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+            soltarFiltroResumen();
+
+            filtroPrioridadActivo = '';
+            ['alta', 'baja'].forEach(n => { const b = document.getElementById('btn-prioridad-' + n); if (b) b.classList.remove('activo'); });
+
+            filtroRecuperablesSalientes = false;
+            const bRec = document.getElementById('btn-recuperables-salientes');
+            if (bRec) { bRec.classList.remove('activo'); bRec.innerHTML = '🟢 Recuperables Salientes'; }
+
+            filtroSoloRiesgoOtraFA = false;
+            filtroGestionAgrupadoRiesgo = '';
+            const tog = document.getElementById('dash-toggle-filtro');
+            if (tog) tog.checked = false;
+
+            actualizarTablaReporte(true);
+        }
+
         function filtrarLista(lista) {
             const filtroSucursal = document.getElementById('filter-sucursal').value;
             const filtroMesVenc = document.getElementById('filter-mes-venc').value;
             const filtroMesRegistro = document.getElementById('filter-mes-registro').value;
             const filtroRec = document.getElementById('filter-recuperacion').value;
             const filtroGestion = document.getElementById('filter-estado-gestion').value;
+            const filtroUsuario = document.getElementById('filter-usuario').value;
 
             if (filtroSucursal !== "") lista = lista.filter(item => item.sucursal && String(item.sucursal).toUpperCase() === filtroSucursal.toUpperCase());
             if (filtroMesVenc !== "") lista = lista.filter(item => item.mes && item.mes === filtroMesVenc);
+            if (filtroAnioVenc !== '') lista = lista.filter(item => (filtroAnioVenc === 'Indefinido')
+                ? (item.anio === undefined || item.anio === null || item.anio === '')
+                : String(item.anio) === String(filtroAnioVenc));
             if (filtroMesRegistro !== "") lista = lista.filter(item => item.mesRegistro && item.mesRegistro === filtroMesRegistro);
             if (filtroRec !== "") lista = lista.filter(item => item.estadoRecuperacion === filtroRec);
             if (filtroGestion !== "") lista = lista.filter(item => (item.estadoGestion || "Pendiente") === filtroGestion);
+            if (filtroUsuario !== "") lista = lista.filter(item => item.usuario === filtroUsuario);
             
             return lista;
         }
@@ -1620,10 +2337,6 @@
             reader.readAsArrayBuffer(file);
         });
 
-        // Un registro solo puede tener su Estado de Gestión modificado si fue
-        // registrado en el mes actual o en el mes inmediatamente anterior.
-        // Los registros más viejos quedan bloqueados (de solo lectura) para
-        // evitar que se sigan "trabajando" casos de meses ya cerrados.
         // Diferencia en meses "de calendario" entre una fecha de vencimiento
         // (string 'yyyy-mm-dd') y otra fecha (objeto Date). Ej: Agosto 2026 →
         // Octubre 2026 = 2. No cuenta días, solo la distancia de mes/año, que
@@ -1638,32 +2351,21 @@
             return (anioVenc - anioBase) * 12 + (mesVenc - mesBase);
         }
 
-        function esRegistroDelMesGestionable(item) {
-            if (!item || !item.fechaRegistro) return true; // sin fecha reconocible, no se bloquea por precaución
-
-            const txt = String(item.fechaRegistro).trim();
-            let fecha = null;
-            if (txt.includes('/')) {
-                const p = txt.split('/');
-                if (p.length === 3) fecha = new Date(parseInt(p[2]), parseInt(p[1]) - 1, parseInt(p[0]));
-            } else if (txt.includes('-')) {
-                const p = txt.split('-');
-                if (p.length === 3) fecha = new Date(parseInt(p[0]), parseInt(p[1]) - 1, parseInt(p[2]));
-            }
-            if (!fecha || isNaN(fecha)) return true; // fecha no interpretable, no se bloquea por precaución
-
-            const hoy = new Date();
-            const mesActual = hoy.getMonth();
-            const anioActual = hoy.getFullYear();
-
-            let mesPrevio = mesActual - 1;
-            let anioPrevio = anioActual;
-            if (mesPrevio < 0) { mesPrevio = 11; anioPrevio = anioActual - 1; }
-
-            const esMesActual = fecha.getFullYear() === anioActual && fecha.getMonth() === mesActual;
-            const esMesAnterior = fecha.getFullYear() === anioPrevio && fecha.getMonth() === mesPrevio;
-
-            return esMesActual || esMesAnterior;
+        // Plazo de envío según la política de un Recuperable. La política
+        // exige enviar el producto N meses ANTES de su vencimiento: si ya
+        // le quedan menos de N meses, el plazo se perdió y ya no se puede
+        // enviar. Devuelve null si el registro no es Recuperable o no hay
+        // política/fecha interpretable.
+        //   { meses: N de la política, restantes: meses que le quedan,
+        //     fueraDePlazo: true si restantes < N }
+        function estadoPlazoPolitica(item) {
+            const rec = evaluarEstadoRecuperacion(item.proveedor || '', item.laboratorio || '');
+            if (rec !== 'Recuperable') return null;
+            const politica = obtenerPolitica(item.proveedor || '', item.laboratorio || '');
+            if (!politica) return null;
+            const restantes = diferenciaMesesCalendario(item.fecha, new Date());
+            if (restantes === null) return null;
+            return { meses: politica.meses, restantes: restantes, fueraDePlazo: restantes < politica.meses };
         }
 
         async function actualizarEstadoGestionInteractiva(id, nuevoEstado) {
@@ -1679,19 +2381,29 @@
                 return;
             }
 
-            if (!esRegistroDelMesGestionable(item)) {
-                alert("🔒 Este registro es de un mes anterior al permitido. Solo se puede gestionar el mes actual y el mes inmediato anterior.");
-                actualizarTablaReporte();
-                return;
+            let extra = {};
+            if (nuevoEstado === 'Traslado a otra FA') {
+                const detalle = await pedirDetalleTraslado(item);
+                if (!detalle) { actualizarTablaReporte(); return; } // canceló: el estado sigue Pendiente
+                const por = usuarioActual ? usuarioActual.usuario : '';
+                guardarDetalleTraslado(id, { destino: detalle.destino, cantidad: detalle.cantidad, fecha: detalle.fecha, por });
+                extra = { destinoTraslado: detalle.destino, cantidadTrasladada: detalle.cantidad, fechaTraslado: detalle.fecha, gestionadoPor: por };
+                Object.assign(item, extra);
             }
 
             item.estadoGestion = nuevoEstado;
-            localStorage.setItem('vencidos', JSON.stringify(globalVencidos));
 
-            await enviarActualizacionEstadoGestion(id, nuevoEstado);
+            // Primero se repinta (el usuario ve el cambio y el candado al instante);
+            // guardar en el navegador y avisar al Sheet se hace después, en segundo plano.
+            actualizarTablaReporte();
+            setTimeout(() => {
+                try { localStorage.setItem('vencidos', JSON.stringify(globalVencidos)); } catch (e) { console.error(e); }
+            }, 0);
+
+            await enviarActualizacionEstadoGestion(id, nuevoEstado, extra);
         }
 
-        async function enviarActualizacionEstadoGestion(id, nuevoEstado) {
+        async function enviarActualizacionEstadoGestion(id, nuevoEstado, extra) {
             if (!WEB_APP_URL || WEB_APP_URL.includes("TU_URL")) return;
 
             try {
@@ -1699,7 +2411,7 @@
                     method: "POST",
                     mode: "no-cors",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ action: "actualizarEstadoGestion", id: id, estadoGestion: nuevoEstado })
+                    body: JSON.stringify(Object.assign({ action: "actualizarEstadoGestion", id: id, estadoGestion: nuevoEstado }, extra || {}))
                 });
             } catch (error) {
                 console.error("Error al sincronizar Estado de Gestión con Sheets:", error);
@@ -1727,24 +2439,49 @@
                     
                     if(registros.length === 0) { throw new Error("El archivo está vacío."); }
 
-                    if (!('Sucursal' in registros[0]) || !('Producto' in registros[0]) || !('Cantidad' in registros[0])) {
-                        throw new Error("Estructura inválida. Las columnas deben ser exactamente: 'Sucursal', 'Producto' y 'Cantidad'.");
+                    // Columna de venta: formato nuevo 'Venta en sucursal' o formato anterior 'Cantidad'.
+                    // 'Inventario actual' y 'Costo unitario' son opcionales.
+                    const colVenta = ('Venta en sucursal' in registros[0]) ? 'Venta en sucursal' : (('Cantidad' in registros[0]) ? 'Cantidad' : null);
+                    if (!('Sucursal' in registros[0]) || !('Producto' in registros[0]) || !colVenta) {
+                        throw new Error("Estructura inválida. Las columnas deben ser: 'Sucursal', 'Producto' y 'Venta en sucursal' (o 'Cantidad'); opcionalmente 'Inventario actual' y 'Costo unitario'.");
                     }
+                    const tieneInventario = 'Inventario actual' in registros[0];
+                    const tieneCosto = 'Costo unitario' in registros[0];
+                    // Columna Zona: sin importar mayúsculas/espacios y buscando en varias filas
+                    // (si la primera fila tiene la celda vacía, la columna no aparece en registros[0]).
+                    let colZona = null;
+                    for (let i = 0; i < Math.min(registros.length, 500) && !colZona; i++) {
+                        colZona = Object.keys(registros[i]).find(k => k.trim().toLowerCase() === 'zona') || null;
+                    }
+                    const tieneZona = !!colZona;
+                    const zonaPorSucursal = {}; // cada sucursal pertenece a una sola zona
 
                     let mapaTemporal = {};
 
                     registros.forEach(reg => {
                         let prod = reg.Producto;
                         let suc = reg.Sucursal;
-                        let cant = parseInt(reg.Cantidad);
+                        let cant = parseInt(reg[colVenta]);
 
                         if (prod && suc && !isNaN(cant)) {
                             prod = prod.toString().trim();
                             suc = suc.toString().trim().toUpperCase();
+                            if (tieneZona && !zonaPorSucursal[suc] && reg[colZona]) zonaPorSucursal[suc] = String(reg[colZona]).trim();
 
                             if (!mapaTemporal[prod]) { mapaTemporal[prod] = {}; }
-                            if (!mapaTemporal[prod][suc]) { mapaTemporal[prod][suc] = 0; }
-                            mapaTemporal[prod][suc] += cant;
+                            if (!mapaTemporal[prod][suc]) { mapaTemporal[prod][suc] = { q: 0, inv: null, costo: null }; }
+                            const acum = mapaTemporal[prod][suc];
+                            acum.q += cant; // la venta se suma
+                            // El inventario se repite igual en las filas duplicadas de una
+                            // misma sucursal/producto: se toma UNA vez (no se suma).
+                            if (tieneInventario && acum.inv === null) {
+                                const inv = parseInt(reg['Inventario actual']);
+                                if (!isNaN(inv)) acum.inv = inv;
+                            }
+                            if (tieneCosto && !acum.costo) {
+                                const costo = parseFloat(reg['Costo unitario']);
+                                if (!isNaN(costo) && costo > 0) acum.costo = costo;
+                            }
                         }
                     });
 
@@ -1752,7 +2489,7 @@
                     for (let prod in mapaTemporal) {
                         let sucursalesArreglo = [];
                         for (let suc in mapaTemporal[prod]) {
-                            sucursalesArreglo.push({ sucursal: suc, quantity: mapaTemporal[prod][suc] });
+                            sucursalesArreglo.push({ sucursal: suc, quantity: mapaTemporal[prod][suc].q, inventario: mapaTemporal[prod][suc].inv, costo: mapaTemporal[prod][suc].costo, zona: zonaPorSucursal[suc] || '' });
                         }
                         sucursalesArreglo.sort((a, b) => b.quantity - a.quantity);
                         mapaFinal[prod] = sucursalesArreglo;
@@ -1822,54 +2559,6 @@
             reader.readAsArrayBuffer(file);
         });
 
-        document.getElementById('backup-file-input').addEventListener('change', function(e) {
-            const file = e.target.files[0];
-            if (!file) return;
-
-            const reader = new FileReader();
-            reader.onload = async function(evt) {
-                try {
-                    const datosRestaurados = JSON.parse(evt.target.result);
-                    if (datosRestaurados.vencidos && datosRestaurados.usuarios && datosRestaurados.catalogo) {
-                        if (confirm("¿Estás seguro de restaurar este backup?")) {
-                            localStorage.setItem('vencidos', JSON.stringify(datosRestaurados.vencidos));
-                            usuariosCache = datosRestaurados.usuarios;
-                            localStorage.setItem('catalogo_excel_vencidos', JSON.stringify(datosRestaurados.catalogo));
-                            if (datosRestaurados.mapaTop10Ventas) {
-                                await guardarEnCacheVentas(datosRestaurados.mapaTop10Ventas);
-                                mapaTop10Ventas = datosRestaurados.mapaTop10Ventas;
-                            }
-                            if (datosRestaurados.mapaProductosLaboratorios) {
-                                localStorage.setItem('mapa_productos_laboratorios', JSON.stringify(datosRestaurados.mapaProductosLaboratorios));
-                                mapaProductosLaboratorios = datosRestaurados.mapaProductosLaboratorios;
-                            }
-                            if (datosRestaurados.maestroPoliticas) {
-                                localStorage.setItem('maestro_politicas_vencidos', JSON.stringify(datosRestaurados.maestroPoliticas));
-                                maestroPoliticas = datosRestaurados.maestroPoliticas;
-                            }
-                            listadoProductos = datosRestaurados.catalogo;
-                            globalVencidos = datosRestaurados.vencidos;
-                            
-                            globalVencidos.forEach(item => {
-                                item.estadoRecuperacion = evaluarEstadoRecuperacion(item.proveedor, item.laboratorio);
-                            });
-
-                            actualizarTablaReporte(true);
-                            actualizarDatalistEnPantalla();
-                            actualizarSelectProveedores();
-                            actualizarTablaUsuarios();
-                            actualizarMensajeEstadoVentas();
-                            actualizarMensajeEstadoPoliticas();
-                            alert("¡Copia de seguridad restaurada con éxito total!");
-                        }
-                    }
-                } catch (err) {
-                    alert("Error al procesar el archivo.");
-                }
-            };
-            reader.readAsText(file);
-        });
-
         if (localStorage.getItem('catalogo_excel_vencidos')) {
             listadoProductos = JSON.parse(localStorage.getItem('catalogo_excel_vencidos'));
         }
@@ -1931,9 +2620,10 @@
                 // Pestaña "Carga de Archivos": solo Admin y Super Usuario administran
                 // cargas masivas, catálogo, backups y usuarios.
                 document.getElementById('tab-btn-carga').style.display = esAdminOSuperior(cuenta) ? 'inline-block' : 'none';
-                // Pestaña "Resumen por FA": exclusiva de Super Usuario, igual que la
-                // tarjeta que contiene (comparar todas las sucursales entre sí).
-                document.getElementById('tab-btn-resumen').style.display = esSuperUsuario(cuenta) ? 'inline-block' : 'none';
+                // Pestaña "Resumen por FA": Admin y Super Usuario. Dentro de ella,
+                // la tabla "Resumen por FA" (comparar todas las sucursales) sigue
+                // siendo exclusiva del Super Usuario.
+                document.getElementById('tab-btn-resumen').style.display = esAdminOSuperior(cuenta) ? 'inline-block' : 'none';
                 // Toda sesión nueva arranca en la pestaña de Registro y Listado,
                 // que es la vista de trabajo diario para cualquier rol.
                 cambiarTab('tab-registro');
@@ -2011,6 +2701,18 @@
 
         function guardarProducto(e) {
             e.preventDefault();
+            if (!listadoProductos || listadoProductos.length === 0) {
+                const puedeCargar = usuarioActual && esAdminOSuperior(usuarioActual);
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Falta el archivo de Productos FA',
+                    text: puedeCargar
+                        ? 'Carga el archivo de Productos FA en la pestaña "Carga de archivos" antes de registrar un producto.'
+                        : 'Aún no se ha cargado el archivo de Productos FA. Pide a un Admin que lo cargue antes de registrar productos.',
+                    confirmButtonText: 'Entendido'
+                });
+                return;
+            }
             try {
                 let sucursal = document.getElementById('prod-sucursal').value.trim().toUpperCase();
                 const producto = document.getElementById('prod-name').value.trim();
@@ -2038,6 +2740,21 @@
                     return;
                 }
 
+                // La fecha de vencimiento debe ser válida y del año 2026 en adelante.
+                const mFecha = /^(\d{4})-(\d{2})-(\d{2})$/.exec(fecha);
+                const fechaCheck = mFecha ? new Date(+mFecha[1], +mFecha[2] - 1, +mFecha[3]) : null;
+                const fechaEsReal = fechaCheck && fechaCheck.getFullYear() === +mFecha[1]
+                    && fechaCheck.getMonth() === +mFecha[2] - 1 && fechaCheck.getDate() === +mFecha[3];
+                if (!fechaEsReal) {
+                    alert("⚠️ La fecha de vencimiento no es válida. Verifica día, mes y año.");
+                    return;
+                }
+                if (+mFecha[1] < 2026) {
+                    alert("⚠️ La fecha de vencimiento debe ser del año 2026 en adelante.");
+                    document.getElementById('prod-date').focus();
+                    return;
+                }
+
                 const fechaObj = new Date(fecha + 'T00:00:00');
                 const nMes = fechaObj.toLocaleString('es-HN', { month: 'long' });
                 const mesFormateado = nMes.charAt(0).toUpperCase() + nMes.slice(1);
@@ -2060,7 +2777,11 @@
                 localStorage.setItem('vencidos', JSON.stringify(globalVencidos));
                 actualizarSelectProveedores();
                 actualizarTablaReporte(true);
+                // Conservar la sucursal para registrar varios productos seguidos
+                const campoSucursal = document.getElementById('prod-sucursal');
+                const sucursalConservada = campoSucursal.value;
                 document.getElementById('vencidos-form').reset();
+                campoSucursal.value = sucursalConservada;
                 document.getElementById('form-diagnostico-container').style.display = 'none';
                 actualizarBloqueoProveedor('');
 
@@ -2071,44 +2792,74 @@
             }
         }
 
-        function poblarSelectoresFiltros() {
-            const selectSucursal = document.getElementById('filter-sucursal');
-            const selectMesVenc = document.getElementById('filter-mes-venc');
-            const selectMesReg = document.getElementById('filter-mes-registro');
-            
-            if (!selectSucursal || !selectMesVenc || !selectMesReg) return;
-            
-            const valorSucPrevio = selectSucursal.value;
-            const valorMesVencPrevio = selectMesVenc.value;
-            const valorMesRegPrevio = selectMesReg.value;
-            
-            selectSucursal.innerHTML = '<option value="">-- Todas --</option>';
-            selectMesVenc.innerHTML = '<option value="">-- Todos --</option>';
-            selectMesReg.innerHTML = '<option value="">-- Todos --</option>';
-            
-            let sucursalesUnicas = new Set(), mesesVencUnicos = new Set(), mesesRegUnicos = new Set();
-            
-            obtenerVencidosVisibles().forEach(item => {
-                if (item.sucursal) sucursalesUnicas.add(String(item.sucursal).toUpperCase());
-                if (item.mes) mesesVencUnicos.add(item.mes);
-                if (item.mesRegistro) mesesRegUnicos.add(item.mesRegistro);
+        // Nombres de mes tal cual los genera toLocaleString('es-HN', {month:'long'})
+        // capitalizados (ver carga masiva y guardarProducto), usados para
+        // ordenar los <select> de "Mes Venc." y "Mes Reg." en orden de
+        // calendario (Enero → Diciembre) en vez de orden alfabético.
+        const ORDEN_MESES_CALENDARIO = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+        function ordenarMesesCalendario(meses) {
+            return meses.sort((a, b) => {
+                const ia = ORDEN_MESES_CALENDARIO.indexOf(a);
+                const ib = ORDEN_MESES_CALENDARIO.indexOf(b);
+                if (ia === -1 && ib === -1) return String(a).localeCompare(String(b));
+                if (ia === -1) return 1;  // "Indefinido" u otros valores no reconocidos van al final
+                if (ib === -1) return -1;
+                return ia - ib;
             });
-            
-            Array.from(sucursalesUnicas).sort().forEach(suc => {
-                const opt = document.createElement('option'); opt.value = suc; opt.innerText = suc; selectSucursal.appendChild(opt);
-            });
-            Array.from(mesesVencUnicos).sort().forEach(mes => {
-                const opt = document.createElement('option'); opt.value = mes; opt.innerText = mes; selectMesVenc.appendChild(opt);
-            });
-            Array.from(mesesRegUnicos).sort().forEach(mes => {
-                const opt = document.createElement('option'); opt.value = mes; opt.innerText = mes; selectMesReg.appendChild(opt);
-            });
-            
-            selectSucursal.value = valorSucPrevio;
-            selectMesVenc.value = valorMesVencPrevio;
-            selectMesReg.value = valorMesRegPrevio;
         }
 
+        // Filtros en cascada: las opciones de cada select se calculan con los
+        // registros que dejan pasar los OTROS filtros activos. Así, al elegir
+        // una Sucursal, Mes Venc., Mes Reg. y Registrado Por solo muestran lo
+        // que existe en esa sucursal (y viceversa).
+        function poblarSelectoresFiltros() {
+            const ids = {
+                sucursal: 'filter-sucursal', mesVenc: 'filter-mes-venc', mesReg: 'filter-mes-registro',
+                usuario: 'filter-usuario', rec: 'filter-recuperacion', gestion: 'filter-estado-gestion'
+            };
+            const el = {};
+            for (const k in ids) el[k] = document.getElementById(ids[k]);
+            if (!el.sucursal || !el.mesVenc || !el.mesReg) return;
+
+            const val = {};
+            for (const k in el) val[k] = el[k] ? el[k].value : '';
+
+            const reglas = {
+                sucursal: it => it.sucursal && String(it.sucursal).toUpperCase() === val.sucursal.toUpperCase(),
+                mesVenc: it => it.mes === val.mesVenc,
+                mesReg: it => it.mesRegistro === val.mesReg,
+                usuario: it => it.usuario === val.usuario,
+                rec: it => it.estadoRecuperacion === val.rec,
+                gestion: it => (it.estadoGestion || 'Pendiente') === val.gestion
+            };
+            const todos = obtenerVencidosVisibles();
+            // Registros que cumplen todos los filtros activos salvo el indicado
+            const baseSin = (excluir) => {
+                const activas = Object.keys(reglas).filter(k => k !== excluir && val[k] !== '' && el[k]);
+                return activas.length ? todos.filter(it => activas.every(k => reglas[k](it))) : todos;
+            };
+            const llenar = (clave, textoTodos, valores, ordenar) => {
+                const sel = el[clave];
+                if (!sel) return;
+                const previo = val[clave];
+                const set = new Set(valores);
+                if (previo !== '') set.add(previo); // la selección actual nunca desaparece
+                const lista = ordenar(Array.from(set));
+                sel.innerHTML = '<option value="">' + textoTodos + '</option>' +
+                    lista.map(v => { const t = String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); return '<option value="' + t + '">' + t + '</option>'; }).join('');
+                sel.value = previo;
+            };
+            const alfa = arr => arr.sort((a, b) => String(a).localeCompare(String(b), 'es'));
+
+            llenar('sucursal', '-- Todas --', baseSin('sucursal').filter(i => i.sucursal).map(i => String(i.sucursal).toUpperCase()), arr => arr.sort());
+            llenar('mesVenc', '-- Todos --', baseSin('mesVenc').filter(i => i.mes).map(i => i.mes), ordenarMesesCalendario);
+            llenar('mesReg', '-- Todos --', baseSin('mesReg').filter(i => i.mesRegistro).map(i => i.mesRegistro), ordenarMesesCalendario);
+            llenar('usuario', '-- Todos --', baseSin('usuario').filter(i => i.usuario).map(i => i.usuario), alfa);
+        }
+
+        // El check "Mostrar registros de meses anteriores" también debe
+        // refrescar los <select> de filtros por si el conjunto de meses
+        // disponibles para elegir cambia según lo que hay visible.
         function toggleRecuperablesSalientes() {
             filtroRecuperablesSalientes = !filtroRecuperablesSalientes;
             const btn = document.getElementById('btn-recuperables-salientes');
@@ -2128,6 +2879,7 @@
         // opciones dependen del set completo de datos, no de qué filtro está
         // activo. Esto evita un recorrido completo extra en cada tecla o clic.
         function actualizarTablaReporte(recalcularOpciones = false) {
+            actualizarEtiquetaFiltroResumen();
             let listaVisualizacion = obtenerVencidosVisibles();
             if (usuarioActual && esAdminOSuperior(usuarioActual)) {
                 listaVisualizacion = filtrarLista(listaVisualizacion);
@@ -2144,22 +2896,45 @@
             }
 
             // "Recuperables Salientes": el producto es Recuperable según la política
-            // (Viñeta+Laboratorio) Y su vencimiento cae dentro de la ventana de
-            // anticipación que esa misma política define (el número de "meses"
-            // extraído de sus Observaciones, ej. "2 meses" = se vuelve accionable
-            // desde 2 meses antes de vencer). Ej: hoy Agosto, vence Octubre = 2
-            // meses de diferencia; si la política dice "2 meses", sí cuenta.
+            // (Viñeta+Laboratorio) y está en el mes límite para enviarlo: la
+            // política exige enviarlo N meses antes de vencer (el "N" sale de
+            // sus Observaciones, ej. "5 meses"). Los que ya tienen MENOS meses
+            // que el plazo ya no se pueden enviar: se excluyen de esta lista y
+            // se avisan aparte (aviso bajo el botón + etiqueta en la fila).
+            // Ej: política 5 meses → vence en 5 meses = sale; vence en 3 meses
+            // = fuera de plazo, no sale.
+            const elAvisoPlazo = document.getElementById('aviso-recuperables-fuera-plazo');
             if (filtroRecuperablesSalientes) {
-                const hoy = new Date();
+                const fueraDePlazo = listaVisualizacion.filter(item => {
+                    if ((item.estadoGestion || 'Pendiente') !== 'Pendiente') return false;
+                    const plazo = estadoPlazoPolitica(item);
+                    return plazo && plazo.fueraDePlazo;
+                }).length;
+                if (elAvisoPlazo) {
+                    if (fueraDePlazo > 0) {
+                        elAvisoPlazo.style.display = 'block';
+                        elAvisoPlazo.innerHTML = `⛔ <strong>${fueraDePlazo}</strong> producto(s) Recuperable(s) pendiente(s) ya pasaron el plazo de su política y <strong>ya no se pueden enviar</strong> (no aparecen en esta lista). Quita el filtro para verlos con la etiqueta "Fuera de plazo".`;
+                    } else {
+                        elAvisoPlazo.style.display = 'none';
+                    }
+                }
                 listaVisualizacion = listaVisualizacion.filter(item => {
-                    const rec = evaluarEstadoRecuperacion(item.proveedor || '', item.laboratorio || '');
-                    if (rec !== 'Recuperable') return false;
-                    const politica = obtenerPolitica(item.proveedor || '', item.laboratorio || '');
-                    if (!politica) return false;
-                    const diff = diferenciaMesesCalendario(item.fecha, hoy);
-                    if (diff === null) return false;
-                    return diff >= 0 && diff <= politica.meses;
+                    const plazo = estadoPlazoPolitica(item);
+                    if (!plazo) return false;
+                    return !plazo.fueraDePlazo && plazo.restantes <= plazo.meses;
                 });
+            } else if (elAvisoPlazo) {
+                elAvisoPlazo.style.display = 'none';
+            }
+
+            // Filtro por Prioridad de Irrecuperables a trabajar (Alta/Baja).
+            // Los Recuperables no tienen prioridad (calcularPrioridadTrabajo
+            // devuelve null) y quedan excluidos automáticamente cuando este
+            // filtro está activo.
+            if (filtroPrioridadActivo !== '') {
+                listaVisualizacion = listaVisualizacion.filter(item =>
+                    calcularPrioridadTrabajo(item, obtenerVentaEnSucursal(item)) === filtroPrioridadActivo
+                );
             }
 
             // Buscador de producto (aplica a cualquier rol)
@@ -2172,6 +2947,22 @@
             }
 
             actualizarDashboardRiesgo();
+
+            // Conteo de prioridades dentro de lo que quedó visible, para que
+            // se sepa de un vistazo cuántos Irrecuperables de cada nivel hay
+            // que trabajar (independientemente de si el filtro de prioridad
+            // está o no activo).
+            const elConteoPrioridad = document.getElementById('prioridad-conteo');
+            if (elConteoPrioridad) {
+                let cAlta = 0, cBaja = 0;
+                listaVisualizacion.forEach(item => {
+                    const p = calcularPrioridadTrabajo(item, obtenerVentaEnSucursal(item));
+                    if (p === 'Alta') cAlta++;
+                    else if (p === 'Baja') cBaja++;
+                });
+                elConteoPrioridad.innerText = `🔴 ${cAlta} Alta · 🟢 ${cBaja} Baja`;
+            }
+
             // Los <select> de Sucursal/Mes Venc./Mes Reg. dependen del conjunto
             // completo de datos, no del filtro activo: solo se reconstruyen
             // cuando el llamador avisa que los datos cambiaron.
@@ -2194,15 +2985,11 @@
 
             listaVisualizacion.forEach(item => {
               try {
-                let celdaAcciones = esSuper ? `<td><button class="btn-delete-item" onclick='eliminarRegistroVencido(${item.id})'>Eliminar</button></td>` : '';
+                let celdaAcciones = esSuper ? `<td>${botonEliminarHTML(item.id)}</td>` : '';
                 const productoEscapado = String(item.producto || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
                 let productoHTML = esAdminSup ? `<strong class="clickable-product" onclick="verTop10Ventas('${productoEscapado}')">${item.producto}</strong>` : `<strong>${item.producto}</strong>`;
 
-                let ventaHistoricaSucursal = 0;
-                if (mapaTop10Ventas[item.producto]) {
-                    let recordSuc = mapaTop10Ventas[item.producto].find(f => String(f.sucursal).toUpperCase() === String(item.sucursal).toUpperCase());
-                    if (recordSuc) ventaHistoricaSucursal = recordSuc.quantity;
-                }
+                let ventaHistoricaSucursal = obtenerVentaEnSucursal(item);
 
                 let laboratorioDisplay = item.laboratorio || "Sin Politica";
                 let proveedorDisplay = item.proveedor || "Sin Politica";
@@ -2212,26 +2999,23 @@
                 let tooltipPolitica = politicaInfo ? ' title="' + politicaInfo.observaciones.replace(/"/g,'&quot;') + '"' : '';
                 let badgeEstadoClase = estRec === "Recuperable" ? "badge-recuperable" : "badge-irrecuperable";
 
+                let prioridadItem = calcularPrioridadTrabajo(item, ventaHistoricaSucursal);
+                let prioInfo = infoPrioridad(prioridadItem);
+                let prioridadHTML = `<span class="badge ${prioInfo.clase}" title="Alta: la venta no llega al 400% de lo que vence · Baja: la venta es 400% (4×) o más de lo que vence.">${prioInfo.icono} ${prioridadItem ? prioridadItem.toUpperCase() : 'N/A'}</span>`;
+
                 let actualGestion = item.estadoGestion || "Pendiente";
                 let colorFondoSelect = colorEstadoGestion(actualGestion);
 
                 let selectorGestionHTML;
-                const editablePorMes = esRegistroDelMesGestionable(item);
-                if (actualGestion === 'Pendiente' && editablePorMes) {
+                if (actualGestion === 'Pendiente') {
                     const opcionesGestion = ESTADOS_GESTION.map(e =>
                         `<option value="${e.valor}">${e.icono} ${e.valor}</option>`
                     ).join('');
                     selectorGestionHTML = `
-                        <select class="select-interactivo" style="background-color: ${colorFondoSelect};" onchange="actualizarEstadoGestionInteractiva(${item.id}, this.value); actualizarTablaReporte();">
+                        <select class="select-interactivo" style="background-color: ${colorFondoSelect};" onchange="actualizarEstadoGestionInteractiva(${item.id}, this.value)">
                             <option value="Pendiente" selected>⏳ Pendiente</option>
                             ${opcionesGestion}
                         </select>
-                    `;
-                } else if (actualGestion === 'Pendiente' && !editablePorMes) {
-                    selectorGestionHTML = `
-                        <span class="badge" style="background-color: #f8d7da; color:#842029; cursor: not-allowed;" title="Este registro es de un mes anterior al permitido. Solo se puede gestionar el mes actual y el mes inmediato anterior.">
-                            🔒 Bloqueado (mes anterior)
-                        </span>
                     `;
                 } else {
                     selectorGestionHTML = `
@@ -2245,62 +3029,198 @@
                 <tr>
                     <td><span class="badge badge-sucursal">${item.sucursal}</span></td>
                     <td>${productoHTML}</td>
-                    <td><span class="badge" style="background-color: #eaf2f8; color: #2980b9; border: 1px solid #a9cce3; font-weight:bold;">${laboratorioDisplay}</span></td>
-                    <td><span class="badge" style="background-color: #f1f3f5; color: #495057; border: 1px solid #ced4da; font-weight:bold;">${proveedorDisplay}</span></td>
+                    <td>${laboratorioDisplay}</td>
+                    <td>${proveedorDisplay}</td>
                     <td style="font-weight: bold; text-align: center;">${parseInt(item.cantidad).toLocaleString('es-HN')}</td>
-                    <td><span class="badge ${badgeEstadoClase}" ${tooltipPolitica} style="cursor:${politicaInfo?'help':'default'};">${estRec.toUpperCase()}${politicaInfo ? ' ℹ️' : ''}</span></td>
+                    <td><span class="badge ${badgeEstadoClase}" ${tooltipPolitica} style="cursor:${politicaInfo?'help':'default'};">${estRec.toUpperCase()}${politicaInfo ? ' ℹ️' : ''}</span>${(() => {
+                        if ((item.estadoGestion || 'Pendiente') !== 'Pendiente') return '';
+                        const plazo = estadoPlazoPolitica(item);
+                        if (!plazo || !plazo.fueraDePlazo) return '';
+                        const txt = plazo.restantes < 0
+                            ? 'Ya venció'
+                            : `Le quedan ${plazo.restantes} mes(es)`;
+                        return `<br><span class="badge" style="background:#fff3cd; color:#856404; border:1px solid #ffe69c; font-size:0.75em; margin-top:4px; cursor:help;" title="La política exige enviarlo ${plazo.meses} mes(es) antes de vencer. ${txt}: ya no se puede enviar.">⛔ Fuera de plazo</span>`;
+                    })()}</td>
                     <td><span class="badge badge-venta">${ventaHistoricaSucursal.toLocaleString('es-HN')}</span></td>
+                    <td style="text-align: center;">${prioridadHTML}</td>
                     <td style="text-align: center;">${selectorGestionHTML}</td>
-                    <td><span class="badge" style="background-color: #f1f3f5; color: #495057;">${item.mes}</span></td>
-                    <td><span class="badge" style="background-color: #eef2f7; color: #0056b3;">${item.anio}</span></td>
-                    <td><span style="color: #dc3545; font-weight: bold;">${item.fecha}</span></td>
-                    <td><span class="badge" style="background-color: #f8f9fa; color: #6c757d; border: 1px solid #dee2e6;">👤 ${item.usuario}</span></td>
-                    <td><span class="badge" style="background-color: #e8f5e9; color: #1b5e20; border: 1px solid #c8e6c9;">📅 ${item.fechaRegistro}</span></td>
+                    <td>${item.mes}</td>
+                    <td>${item.anio}</td>
+                    <td>${item.mesRegistro || 'Indefinido'}</td>
+                    <td>${item.usuario}</td>
+                    <td>${item.fechaRegistro}</td>
                     ${celdaAcciones}
                 </tr>`);
               } catch (error) {
                 console.error("No se pudo mostrar un registro (datos corruptos):", item, error);
+                // Un registro dañado no se puede dibujar normal, pero el Super
+                // Usuario debe poder eliminarlo siempre: se muestra una fila
+                // mínima con su botón de eliminar.
+                if (esSuper) {
+                    const idDanado = item && item.id != null ? item.id : '';
+                    const refDanado = escaparAtributoHTML(
+                        [item && item.sucursal, item && item.producto].filter(Boolean).join(' · ') || 'sin datos legibles'
+                    );
+                    filasHTML.push(`<tr style="background:#fff3cd;"><td colspan="14" style="color:#856404; font-weight:bold;">⚠️ Registro dañado (ID: ${escaparAtributoHTML(idDanado)}) — ${refDanado}. No se puede mostrar completo; puedes eliminarlo.</td><td>${botonEliminarHTML(idDanado)}</td></tr>`);
+                }
               }
             });
 
             tbody.innerHTML = filasHTML.join('');
         }
 
+        let productoModalActual = '';
+
         function verTop10Ventas(nombreProducto) {
             if (usuarioActual && !esAdminOSuperior(usuarioActual)) return;
+            productoModalActual = nombreProducto;
             document.getElementById('modal-producto-titulo').innerText = nombreProducto;
-            const subText = document.getElementById('modal-producto-sub');
-            const tbody = document.querySelector('#modal-top10-table tbody');
-            tbody.innerHTML = '';
 
-            if (mapaTop10Ventas[nombreProducto] && mapaTop10Ventas[nombreProducto].length > 0) {
-                subText.innerText = "Sucursales ordenadas por rotación comercial.";
-                mapaTop10Ventas[nombreProducto].slice(0, 10).forEach((item, idx) => {
-                    const promedio3Meses = Math.round(item.quantity / 3);
-                    const tr = document.createElement('tr');
-                    tr.innerHTML = `<td style="text-align: center; font-weight: bold;">#${idx + 1}</td><td><span class="badge badge-sucursal">${item.sucursal}</span></td><td style="text-align: right; font-weight: bold;">${item.quantity.toLocaleString('es-HN')}</td><td style="text-align: right;">${promedio3Meses.toLocaleString('es-HN')}</td>`;
-                    tbody.appendChild(tr);
+            // Vista previa por zona + selector: se ve el panorama de todas las zonas y se elige cuál consultar.
+            const regs = mapaTop10Ventas[nombreProducto] || [];
+            const selZona = document.getElementById('modal-zona');
+            const aviso = document.getElementById('modal-zona-aviso');
+            const resumen = document.getElementById('modal-zona-resumen');
+            const zonas = {}; // zona -> {suc, venta, inv}
+            let sinZona = { suc: 0, venta: 0, inv: 0 };
+            regs.forEach(r => {
+                const t = r.zona ? (zonas[r.zona] = zonas[r.zona] || { suc: 0, venta: 0, inv: 0 }) : sinZona;
+                t.suc++; t.venta += r.quantity || 0; t.inv += r.inventario || 0;
+            });
+            const nombresZona = Object.keys(zonas).sort((a, b) => zonas[b].venta - zonas[a].venta);
+            if (nombresZona.length > 0) {
+                selZona.disabled = false;
+                selZona.innerHTML = `<option value="">Todas las zonas (${regs.length} sucursales)</option>` +
+                    nombresZona.map(z => `<option value="${escaparAtributoHTML(z)}">${escaparAtributoHTML(z)} (${zonas[z].suc} sucursales)</option>`).join('') +
+                    (sinZona.suc ? `<option value="__sin">Sin zona (${sinZona.suc} sucursales)</option>` : '');
+                selZona.value = '';
+                aviso.style.display = 'none';
+                const chip = (valor, texto, t) => `<button type="button" class="zona-chip" data-zona="${escaparAtributoHTML(valor)}" style="width:auto; margin:0; padding:5px 10px; font-size:0.8em; border-radius:999px; background:#eef2f7; color:#0056b3; border:1px solid #c9d6e6; cursor:pointer;">${escaparAtributoHTML(texto)} · ${t.suc} suc. · vende ${t.venta.toLocaleString('es-HN')}</button>`;
+                document.getElementById('modal-zona-chips').innerHTML =
+                    nombresZona.map(z => chip(z, z, zonas[z])).join('') + (sinZona.suc ? chip('__sin', 'Sin zona', sinZona) : '');
+                document.querySelectorAll('#modal-zona-chips .zona-chip').forEach(btn => {
+                    btn.onclick = () => { selZona.value = btn.dataset.zona; renderTop10Modal(); };
                 });
+                resumen.style.display = 'block';
             } else {
-                subText.innerText = "⚠️ No hay historial de venta masiva cargado.";
-                tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:#999; font-style:italic; padding:20px;">Suba el archivo Ventas en el panel Admin.</td></tr>`;
+                selZona.innerHTML = '<option value="">Todas las zonas</option>';
+                selZona.disabled = true;
+                resumen.style.display = 'none';
+                aviso.innerText = "Los datos de ventas cargados no traen zonas. Vuelve a cargar el Excel de ventas (Admin → Carga Masiva) con una columna 'Zona'.";
+                aviso.style.display = 'block';
             }
+            // Inventario al cierre del mes anterior (último día del mes pasado respecto a hoy)
+            const cierre = new Date(new Date().getFullYear(), new Date().getMonth(), 0);
+            const fechaCierre = String(cierre.getDate()).padStart(2, '0') + '/' + String(cierre.getMonth() + 1).padStart(2, '0') + '/' + cierre.getFullYear();
+            document.getElementById('modal-th-inv').innerText = 'Inventario al ' + fechaCierre;
+            renderTop10Modal();
             document.getElementById('top10-modal').style.display = 'block';
         }
 
+        function renderTop10Modal() {
+            const nombreProducto = productoModalActual;
+            const subText = document.getElementById('modal-producto-sub');
+            const tbody = document.querySelector('#modal-top10-table tbody');
+            const selZona = document.getElementById('modal-zona');
+            const zonaElegida = (selZona && !selZona.disabled) ? selZona.value : '';
+            tbody.innerHTML = '';
+            document.querySelectorAll('#modal-zona-chips .zona-chip').forEach(btn => {
+                const activo = btn.dataset.zona === (selZona ? selZona.value : '');
+                btn.style.background = activo ? '#0056b3' : '#eef2f7';
+                btn.style.color = activo ? '#fff' : '#0056b3';
+            });
+
+            let regs = mapaTop10Ventas[nombreProducto] || [];
+            if (regs.length === 0) {
+                subText.innerText = "⚠️ No hay historial de venta masiva cargado.";
+                tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#999; font-style:italic; padding:20px;">Suba el archivo Ventas en el panel Admin.</td></tr>`;
+                return;
+            }
+            if (zonaElegida === '__sin') regs = regs.filter(r => !r.zona);
+            else if (zonaElegida !== '') regs = regs.filter(r => r.zona === zonaElegida);
+
+            const hayInventario = regs.some(x => x.inventario !== null && x.inventario !== undefined);
+            const etiquetaZona = zonaElegida === '' ? '' : ` en ${zonaElegida === '__sin' ? 'sucursales sin zona' : 'la zona ' + zonaElegida}`;
+            subText.innerText = (hayInventario
+                ? "Sucursales ordenadas por rotación comercial, con su inventario al cierre del mes anterior"
+                : "Sucursales ordenadas por rotación comercial (vuelve a cargar el reporte de ventas con 'Inventario actual' para ver el inventario)") + etiquetaZona + ".";
+
+            if (regs.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#999; font-style:italic; padding:20px;">Ninguna sucursal de esta zona vende este producto.</td></tr>`;
+                return;
+            }
+            regs.slice(0, 10).forEach((item, idx) => {
+                const promedio3Meses = Math.round(item.quantity / 3);
+                const inv = (item.inventario === null || item.inventario === undefined)
+                    ? '<span style="color:#999; font-weight:400;">—</span>' : item.inventario.toLocaleString('es-HN');
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td style="text-align: center; font-weight: bold;">#${idx + 1}</td><td><span class="badge badge-sucursal">${item.sucursal}</span></td><td style="text-align: right; font-weight: bold;">${item.quantity.toLocaleString('es-HN')}</td><td style="text-align: right;">${promedio3Meses.toLocaleString('es-HN')}</td><td style="text-align: right; font-weight: 600;${item.inventario === 0 ? ' color: var(--bad);' : ''}">${inv}</td>`;
+                tbody.appendChild(tr);
+            });
+        }
+
         function cerrarModal() { document.getElementById('top10-modal').style.display = 'none'; }
+
+        // Escapa texto para usarlo dentro de un atributo HTML entre comillas dobles.
+        function escaparAtributoHTML(valor) {
+            return String(valor == null ? '' : valor)
+                .replace(/&/g, '&amp;').replace(/"/g, '&quot;')
+                .replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        // Botón "Eliminar" de una fila. El id viaja como TEXTO en data-id, así
+        // funciona sin importar si el id es numérico o texto (antes un id con
+        // letras rompía el onclick y el botón no hacía nada).
+        function botonEliminarHTML(id) {
+            return `<button class="btn-delete-item" data-id="${escaparAtributoHTML(id)}" onclick="eliminarRegistroVencido(this.dataset.id)">Eliminar</button>`;
+        }
+
+        // ── Eliminaciones pendientes de confirmar en el Sheet ──
+        // El borrado en Sheets se envía sin poder confirmar la respuesta
+        // (no-cors). Se guarda el id aquí hasta comprobar en una sincronización
+        // que ya no existe en el Sheet; mientras tanto el registro se mantiene
+        // oculto y se reintenta el borrado, para que no "reviva" al sincronizar.
+        const CLAVE_ELIMINADOS_PENDIENTES = 'vencidos_eliminados_pendientes';
+        function leerEliminadosPendientes() {
+            try { return JSON.parse(localStorage.getItem(CLAVE_ELIMINADOS_PENDIENTES) || '[]'); }
+            catch (e) { return []; }
+        }
+        function guardarEliminadosPendientes(lista) {
+            try { localStorage.setItem(CLAVE_ELIMINADOS_PENDIENTES, JSON.stringify(lista)); }
+            catch (e) { console.error('No se pudo guardar la lista de eliminaciones pendientes:', e); }
+        }
+        function aplicarEliminacionesPendientes(registrosSheet) {
+            const pendientes = leerEliminadosPendientes();
+            if (!pendientes.length) return registrosSheet;
+            const idsEnSheet = new Set(registrosSheet.map(r => String(r.id)));
+            // Los que ya no están en el Sheet quedaron confirmados como eliminados.
+            const siguenEnSheet = pendientes.filter(id => idsEnSheet.has(String(id)));
+            guardarEliminadosPendientes(siguenEnSheet);
+            if (esSuperUsuario(usuarioActual)) siguenEnSheet.forEach(id => enviarEliminacionASheets(id));
+            const ocultar = new Set(siguenEnSheet.map(String));
+            return registrosSheet.filter(r => !ocultar.has(String(r.id)));
+        }
 
         function eliminarRegistroVencido(id) {
             if (!esSuperUsuario(usuarioActual)) {
                 alert("⚠️ Solo un Super Usuario puede eliminar registros.");
                 return;
             }
-            if (confirm("¿Eliminar este producto?")) {
-                globalVencidos = globalVencidos.filter(item => item.id !== id);
-                localStorage.setItem('vencidos', JSON.stringify(globalVencidos));
-                actualizarTablaReporte(true);
+            const idTxt = String(id);
+            const registro = globalVencidos.find(item => String(item.id) === idTxt);
+            const detalle = registro && registro.producto ? `\n\n${registro.producto}${registro.sucursal ? ' (' + registro.sucursal + ')' : ''}` : '';
+            if (confirm("¿Eliminar este producto?" + detalle)) {
+                const idOriginal = registro ? registro.id : id;
+                globalVencidos = globalVencidos.filter(item => String(item.id) !== idTxt);
+                try { localStorage.setItem('vencidos', JSON.stringify(globalVencidos)); }
+                catch (e) { console.error('No se pudo actualizar el almacenamiento local:', e); }
 
-                enviarEliminacionASheets(id);
+                const pendientes = leerEliminadosPendientes();
+                if (!pendientes.some(p => String(p) === idTxt)) pendientes.push(idOriginal);
+                guardarEliminadosPendientes(pendientes);
+
+                actualizarTablaReporte(true);
+                enviarEliminacionASheets(idOriginal);
             }
         }
 
@@ -2311,7 +3231,7 @@
 
             if (listaVencidos.length === 0) { alert("No hay registros para exportar."); return; }
 
-            let xmlFile = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="UTF-8"><style>table { border-collapse: collapse; font-family: 'Segoe UI', sans-serif; } th { background-color: #0056b3; color: #ffffff; font-weight: bold; text-align: center; border: 1px solid #dee2e6; height: 30px; } td { border: 1px solid #dee2e6; height: 22px; vertical-align: middle; } .fila-padre { background-color: #f2f4f7; font-weight: bold; } .top3 { background-color: #e2f0d9; italic: true; } .center { text-align: center; } .right { text-align: right; } </style></head><body><table><thead><tr><th>Sucursal Origen</th><th style="width:320px;">Producto / Medicamento</th><th>Laboratorio</th><th>Viñeta</th><th>Cant. Vencida</th><th>Estado Política</th><th>Venta Histórica Origen</th><th>Estado Gestión</th><th>Mes Venc.</th><th>Año Venc.</th><th>Fecha Vencimiento</th><th>Registrado El</th><th style="width:300px;">Info Comercial / Destino Recomendado</th><th>Venta Histórica Destino</th></tr></thead><tbody>`;
+            let xmlFile = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="UTF-8"><style>table { border-collapse: collapse; font-family: 'Segoe UI', sans-serif; } th { background-color: #0056b3; color: #ffffff; font-weight: bold; text-align: center; border: 1px solid #dee2e6; height: 30px; } td { border: 1px solid #dee2e6; height: 22px; vertical-align: middle; } .fila-padre { background-color: #f2f4f7; font-weight: bold; } .top3 { background-color: #e2f0d9; italic: true; } .center { text-align: center; } .right { text-align: right; } </style></head><body><table><thead><tr><th>Sucursal Origen</th><th style="width:320px;">Producto / Medicamento</th><th>Laboratorio</th><th>Viñeta</th><th>Cant. Vencida</th><th>Estado Política</th><th>Prioridad</th><th>Venta Histórica Origen</th><th>Estado Gestión</th><th>Mes Venc.</th><th>Año Venc.</th><th>Fecha Vencimiento</th><th>Mes Registro</th><th>Registrado El</th><th style="width:300px;">Info Comercial / Destino Recomendado</th><th>Venta Histórica Destino</th></tr></thead><tbody>`;
 
             listaVencidos.forEach(item => {
                 let labExp = item.laboratorio || "Sin Politica";
@@ -2319,21 +3239,18 @@
                 let estRec = evaluarEstadoRecuperacion(provExp, labExp);
                 let estGestionTxt = item.estadoGestion || "Pendiente";
 
-                let ventaHistoricaSucursal = 0;
-                if (mapaTop10Ventas[item.producto]) {
-                    let recordSuc = mapaTop10Ventas[item.producto].find(f => String(f.sucursal).toUpperCase() === String(item.sucursal).toUpperCase());
-                    if (recordSuc) ventaHistoricaSucursal = recordSuc.quantity;
-                }
+                let ventaHistoricaSucursal = obtenerVentaEnSucursal(item);
+                let prioridadTxt = calcularPrioridadTrabajo(item, ventaHistoricaSucursal) || "N/A";
 
-                xmlFile += `<tr class="fila-padre"><td class="center">${item.sucursal}</td><td>${item.producto}</td><td>${labExp}</td><td>${provExp}</td><td class="center">${parseInt(item.cantidad)}</td><td class="center">${estRec.toUpperCase()}</td><td class="center">${ventaHistoricaSucursal}</td><td class="center">${estGestionTxt}</td><td class="center">${item.mes}</td><td class="center">${item.anio}</td><td class="center">${item.fecha}</td><td class="center">${item.fechaRegistro}</td><td></td><td></td></tr>`;
+                xmlFile += `<tr class="fila-padre"><td class="center">${item.sucursal}</td><td>${item.producto}</td><td>${labExp}</td><td>${provExp}</td><td class="center">${parseInt(item.cantidad)}</td><td class="center">${estRec.toUpperCase()}</td><td class="center">${prioridadTxt.toUpperCase()}</td><td class="center">${ventaHistoricaSucursal}</td><td class="center">${estGestionTxt}</td><td class="center">${item.mes}</td><td class="center">${item.anio}</td><td class="center">${item.fecha}</td><td class="center">${item.mesRegistro || ''}</td><td class="center">${item.fechaRegistro}</td><td></td><td></td></tr>`;
                 let sucursalesTop = mapaTop10Ventas[item.producto] ? mapaTop10Ventas[item.producto].slice(0, 10) : [];
                 if (sucursalesTop.length > 0) {
                     sucursalesTop.forEach((farmacia, idx) => {
                         let esTop3Clase = idx < 3 ? 'top3' : '';
-                        xmlFile += `<tr style="mso-outline-level:1; display:none;"><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="${esTop3Clase}" style="color:#555; padding-left: 15px;">🏆 Top #${idx+1} Vendedora: Sucursal <strong>${farmacia.sucursal}</strong></td><td class="${esTop3Clase} right" style="color:#333;">${parseInt(farmacia.quantity)}</td></tr>`;
+                        xmlFile += `<tr style="mso-outline-level:1; display:none;"><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="${esTop3Clase}" style="color:#555; padding-left: 15px;">🏆 Top #${idx+1} Vendedora: Sucursal <strong>${farmacia.sucursal}</strong></td><td class="${esTop3Clase} right" style="color:#333;">${parseInt(farmacia.quantity)}</td></tr>`;
                     });
                 } else {
-                    xmlFile += `<tr style="mso-outline-level:1; display:none;"><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td style="color:#999; font-style:italic; padding-left: 15px;">No hay historial de ventas masivas cargado.</td><td></td></tr>`;
+                    xmlFile += `<tr style="mso-outline-level:1; display:none;"><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td style="color:#999; font-style:italic; padding-left: 15px;">No hay historial de ventas masivas cargado.</td><td></td></tr>`;
                 }
             });
 
@@ -2342,18 +3259,6 @@
             const link = document.createElement("a");
             link.href = URL.createObjectURL(blob); link.download = "Plan_Rotacion_Comercial_Agrupado.xls";
             document.body.appendChild(link); link.click(); document.body.removeChild(link);
-        }
-
-        function generarBackupSistema() {
-            // Contiene los vencidos de TODAS las FA, así que queda reservado
-            // al Super Usuario (Admin/User solo deben ver/exportar su propia FA).
-            if (!esSuperUsuario(usuarioActual)) {
-                alert("⚠️ Solo un Super Usuario puede generar el backup completo del sistema.");
-                return;
-            }
-            const estructura = { vencidos: globalVencidos, usuarios: usuariosCache, catalogo: listadoProductos, mapaTop10Ventas, mapaProductosLaboratorios, maestroPoliticas };
-            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(estructura, null, 2));
-            const a = document.createElement('a'); a.setAttribute("href", dataStr); a.setAttribute("download", `Backup_Sistema_Vencidos.json`); a.click();
         }
 
         async function crearUsuario(e) {
@@ -2603,10 +3508,11 @@
                     item.estadoRecuperacion = evaluarEstadoRecuperacion(item.proveedor, item.laboratorio);
                 });
 
-                const idsEnSheet = new Set(registrosSheet.map(r => String(r.id)));
+                const registrosVigentes = aplicarEliminacionesPendientes(registrosSheet);
+                const idsEnSheet = new Set(registrosVigentes.map(r => String(r.id)));
                 const pendientesLocales = globalVencidos.filter(item => !idsEnSheet.has(String(item.id)));
 
-                globalVencidos = [...registrosSheet, ...pendientesLocales];
+                globalVencidos = [...registrosVigentes, ...pendientesLocales];
                 localStorage.setItem('vencidos', JSON.stringify(globalVencidos));
                 actualizarTablaReporte(true);
             } catch (error) {
@@ -2657,11 +3563,11 @@
                 });
 
                 // Reemplazo total: lo que esté en el Sheet es la única fuente de verdad.
-                globalVencidos = registrosSheet;
+                globalVencidos = aplicarEliminacionesPendientes(registrosSheet);
                 localStorage.setItem('vencidos', JSON.stringify(globalVencidos));
                 actualizarTablaReporte(true);
 
-                Swal.fire('Sincronizado', `Se cargaron ${registrosSheet.length} registro(s) desde Google Sheets.`, 'success');
+                Swal.fire('Sincronizado', `Se cargaron ${globalVencidos.length} registro(s) desde Google Sheets.`, 'success');
             } catch (error) {
                 console.error("Error al sincronizar manualmente con Sheets:", error);
                 Swal.fire('Error al sincronizar', 'No se pudo traer la información del Sheet: ' + error.message, 'error');
